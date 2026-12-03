@@ -13,7 +13,7 @@
       --pin-glow: rgba(25, 23, 24, 0.36); --accent: #191718; --accent-ink: #fffafb;
       --badge-bg: rgba(25, 23, 24, 0.08); --polaroid-bg: #ffffff;
       --shadow-lg: 0 18px 42px rgba(20, 14, 16, 0.18); --shadow-sm: 0 4px 14px rgba(20, 14, 16, 0.12);
-      --tile-filter: grayscale(100%) contrast(106%) brightness(103%) sepia(24%) hue-rotate(308deg) saturate(165%);
+      --tile-filter: grayscale(100%) contrast(105%) brightness(102%) sepia(26%) hue-rotate(308deg) saturate(175%);
       --font: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -48,7 +48,9 @@
       background: var(--map-bg) !important; font-family: var(--font) !important;
     }
     .leaflet-container img.leaflet-tile {
-      width: 256.5px !important; height: 256.5px !important; outline: 1px solid transparent;
+      width: 257px !important; height: 257px !important; max-width: none !important;
+      outline: none !important; border: none !important;
+      -webkit-backface-visibility: hidden; backface-visibility: hidden;
     }
     body.adding-pin #map { cursor: crosshair !important; }
     .top-header {
@@ -508,11 +510,12 @@
 
       function initMap() {
         var hk = REGIONS.hk;
-        map = L.map("map", { center: hk.center, zoom: hk.zoom, minZoom: 3, maxZoom: 19, zoomControl: false });
+        map = L.map("map", { center: hk.center, zoom: hk.zoom, minZoom: 3, maxZoom: 20, zoomControl: false });
         L.control.zoom({ position: "bottomleft" }).addTo(map);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          attribution: "&copy; OpenStreetMap"
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+          subdomains: "abcd",
+          maxZoom: 20,
+          attribution: "&copy; OpenStreetMap, &copy; CARTO"
         }).addTo(map);
 
         markerLayer = L.layerGroup().addTo(map);
