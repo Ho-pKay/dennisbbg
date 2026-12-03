@@ -3,56 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>我們的 6 個月座標 · Our 6 Months Memory Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <title>我們的專屬足跡 · Our Memory Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
   <style>
     :root {
-      --map-bg: #efc1cc; --surface: rgba(255, 250, 251, 0.95); --surface-solid: #fffafb;
+      --map-bg: #e9a6b8; --surface: rgba(255, 250, 251, 0.95); --surface-solid: #fffafb;
       --ink: #191718; --muted: #685b5f; --border: rgba(25, 23, 24, 0.14);
       --pin-bg: #191718; --pin-ink: #fffafb; --pin-read-bg: #c93b5b; --pin-wish-bg: #2563eb;
       --pin-glow: rgba(25, 23, 24, 0.36); --accent: #191718; --accent-ink: #fffafb;
       --badge-bg: rgba(25, 23, 24, 0.08); --polaroid-bg: #ffffff;
       --shadow-lg: 0 18px 42px rgba(20, 14, 16, 0.18); --shadow-sm: 0 4px 14px rgba(20, 14, 16, 0.12);
-      --tile-filter: grayscale(100%) contrast(105%) brightness(102%) sepia(26%) hue-rotate(308deg) saturate(175%);
       --font: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     [data-theme="midnight"] {
-      --map-bg: #12151c; --surface: rgba(24, 27, 34, 0.94); --surface-solid: #181b22;
+      --map-bg: #0d111a; --surface: rgba(24, 27, 34, 0.94); --surface-solid: #181b22;
       --ink: #f6f3ec; --muted: #a09d96; --border: rgba(245, 196, 105, 0.22);
       --pin-bg: #f5c469; --pin-ink: #14161c; --pin-read-bg: #f28482; --pin-wish-bg: #7bdff2;
       --pin-glow: rgba(245, 196, 105, 0.48); --accent: #f5c469; --accent-ink: #14161c;
       --badge-bg: rgba(245, 196, 105, 0.14); --polaroid-bg: #222631;
-      --tile-filter: invert(92%) hue-rotate(180deg) grayscale(85%) contrast(112%) brightness(88%);
     }
     [data-theme="cream"] {
-      --map-bg: #efeae0; --surface: rgba(252, 250, 245, 0.95); --surface-solid: #fcfaf5;
+      --map-bg: #ded6c6; --surface: rgba(252, 250, 245, 0.95); --surface-solid: #fcfaf5;
       --ink: #2b2623; --muted: #756c65; --border: rgba(43, 38, 35, 0.14);
       --pin-bg: #2b2623; --pin-ink: #fcfaf5; --pin-read-bg: #b55239; --pin-wish-bg: #3d6b58;
       --pin-glow: rgba(43, 38, 35, 0.3); --accent: #2b2623; --accent-ink: #fcfaf5;
       --badge-bg: rgba(43, 38, 35, 0.08); --polaroid-bg: #ffffff;
-      --tile-filter: grayscale(100%) sepia(22%) brightness(102%) contrast(104%);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: var(--font); color: var(--ink); background: var(--map-bg); line-height: 1.5;
     }
-    #map {
-      position: fixed; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px);
-      background: var(--map-bg) !important; z-index: 1;
-    }
-    .leaflet-tile-pane { filter: var(--tile-filter); transition: filter 0.3s ease; }
-    .leaflet-container, .leaflet-container:focus, .leaflet-container:focus-visible {
-      outline: none !important; border: none !important;
-      background: var(--map-bg) !important; font-family: var(--font) !important;
-    }
-    .leaflet-container img.leaflet-tile {
-      width: 257px !important; height: 257px !important; max-width: none !important;
-      outline: none !important; border: none !important;
-      -webkit-backface-visibility: hidden; backface-visibility: hidden;
-    }
-    body.adding-pin #map { cursor: crosshair !important; }
+    #map { position: fixed; inset: 0; width: 100%; height: 100%; background: var(--map-bg); z-index: 1; }
+    .maplibregl-canvas, .maplibregl-map { outline: none !important; border: none !important; }
+    body.adding-pin .maplibregl-canvas-container { cursor: crosshair !important; }
+
     .top-header {
       position: fixed; top: 14px; left: 14px; right: 14px; z-index: 500;
       display: flex; align-items: center; justify-content: space-between;
@@ -81,6 +67,7 @@
     }
     .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
     .btn-secondary { background: var(--surface-solid); color: var(--ink); }
+
     .region-selector {
       position: fixed; top: 68px; left: 14px; z-index: 500; display: flex; gap: 4px;
       background: var(--surface); padding: 4px; border-radius: 999px;
@@ -91,6 +78,7 @@
       border-radius: 999px; border: none; background: transparent; color: var(--muted); cursor: pointer;
     }
     .region-btn.is-active { background: var(--accent); color: var(--accent-ink); }
+
     .placement-banner {
       position: fixed; top: 116px; left: 50%; transform: translateX(-50%); z-index: 520;
       background: var(--accent); color: var(--accent-ink); padding: 8px 16px;
@@ -98,13 +86,17 @@
       box-shadow: var(--shadow-lg); display: none; align-items: center; gap: 10px; white-space: nowrap;
     }
     body.adding-pin .placement-banner { display: flex; }
-    .memory-pin-wrap { background: transparent !important; border: none !important; }
+
+    .memory-pin-wrap { width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .memory-pin {
-      width: 30px; height: 30px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);
-      background: var(--pin-bg); color: var(--pin-ink); display: flex; align-items: center; justify-content: center;
+      position: relative; width: 30px; height: 30px; border-radius: 50% 50% 50% 4px;
+      transform: rotate(-45deg); background: var(--pin-bg); color: var(--pin-ink);
+      display: flex; align-items: center; justify-content: center;
       box-shadow: 0 4px 12px var(--pin-glow); border: 2px solid var(--surface-solid);
+      transition: transform 0.18s ease;
     }
-    .memory-pin span { transform: rotate(45deg); font-size: 12px; font-weight: 800; line-height: 1; }
+    .memory-pin-wrap:hover .memory-pin { transform: rotate(-45deg) scale(1.16); }
+    .memory-pin span { transform: rotate(45deg); font-size: 11px; font-weight: 800; line-height: 1; }
     .memory-pin.is-unread::after {
       content: ""; position: absolute; inset: -6px; border-radius: 50%;
       border: 2px solid var(--pin-bg); opacity: 0.55; animation: pinPulse 1.9s infinite ease-out;
@@ -112,48 +104,61 @@
     .memory-pin.is-read { background: var(--pin-read-bg); color: #fff; }
     .memory-pin.is-wish { background: var(--pin-wish-bg); color: #fff; }
     @keyframes pinPulse { 0% { transform: scale(0.8); opacity: 0.75; } 100% { transform: scale(1.55); opacity: 0; } }
+
     .story-drawer {
-      position: fixed; top: 72px; right: 14px; width: 340px; max-height: calc(100dvh - 160px);
+      position: fixed; top: 72px; right: 14px; width: 345px; max-height: calc(100dvh - 160px);
       z-index: 550; background: var(--surface); backdrop-filter: blur(14px);
       border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg);
       padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
-      transform: translateX(380px); opacity: 0; pointer-events: none;
+      transform: translateX(390px); opacity: 0; pointer-events: none;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
     .story-drawer.is-open { transform: translateX(0); opacity: 1; pointer-events: auto; }
     .drawer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .month-tag { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+    .month-tag { font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
     .close-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-solid); color: var(--ink); cursor: pointer; font-weight: 800; }
-    .polaroid-card { background: var(--polaroid-bg); padding: 10px 10px 14px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+    .polaroid-card { background: var(--polaroid-bg); padding: 10px 10px 12px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); border: 1px solid var(--border); }
     .polaroid-visual {
-      width: 100%; height: 175px; border-radius: 6px; overflow: hidden;
-      background: linear-gradient(135deg, #fce7f3, #e0e7ff); display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 185px; border-radius: 6px; overflow: hidden;
+      background: linear-gradient(135deg, #fce7f3, #e0e7ff);
+      display: flex; align-items: center; justify-content: center; position: relative;
     }
-    .polaroid-visual img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .polaroid-emoji-scene { font-size: 48px; }
-    .polaroid-caption { margin-top: 10px; font-size: 12px; font-family: var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; }
+    .polaroid-visual img { width: 100%; height: 100%; object-fit: cover; display: none; cursor: zoom-in; }
+    .polaroid-emoji-scene { font-size: 50px; display: flex; align-items: center; justify-content: center; }
+    .polaroid-caption { margin-top: 9px; font-size: 11.5px; font-family: var(--font-mono); color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .story-title { margin: 0; font-size: 17px; font-weight: 800; }
     .story-text { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--ink); white-space: pre-line; }
     .drawer-nav { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+
+    .lightbox-backdrop {
+      position: fixed; inset: 0; z-index: 950; background: rgba(10, 10, 14, 0.88);
+      display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+    }
+    .lightbox-backdrop.is-open { display: flex; }
+    .lightbox-backdrop img { max-width: 94vw; max-height: 88dvh; object-fit: contain; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+
     .timeline-dock {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 500;
       background: var(--surface); backdrop-filter: blur(12px); border: 1px solid var(--border);
       border-radius: 999px; box-shadow: var(--shadow-lg); padding: 6px 8px;
       display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); overflow-x: auto;
     }
-    .month-btn { font: inherit; font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 999px; border: none; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
-    .month-btn.is-active { background: var(--accent); color: var(--accent-ink); }
+    .filter-btn { font: inherit; font-size: 12px; font-weight: 800; padding: 7px 11px; border-radius: 999px; border: none; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .filter-btn.is-active { background: var(--accent); color: var(--accent-ink); }
     .coords-pill {
-      position: fixed; right: 12px; bottom: 14px; z-index: 450; background: var(--surface);
+      position: fixed; right: 12px; bottom: 28px; z-index: 450; background: var(--surface);
       border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
       font-size: 11px; font-family: var(--font-mono); color: var(--muted); pointer-events: none;
     }
+
     .modal-backdrop { position: fixed; inset: 0; z-index: 700; background: rgba(15, 14, 18, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.is-open { display: flex; }
     .modal-card { width: 100%; max-width: 400px; background: var(--surface-solid); color: var(--ink); border-radius: 18px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
     .field-label { font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px; }
     .field-input, .field-textarea, .field-select { width: 100%; font: inherit; font-size: 13px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
     .field-textarea { min-height: 76px; resize: vertical; }
+
+    /* Pokeball Mini-Game */
     .poke-overlay {
       position: fixed; inset: 0; z-index: 900; background: radial-gradient(circle at 50% 25%, #2b3348 0%, #12151f 100%);
       display: flex; align-items: center; justify-content: center; padding: 12px; transition: opacity 0.35s ease, visibility 0.35s ease;
@@ -214,9 +219,9 @@
 <body>
   <header class="top-header">
     <div class="brand-pill">
-      <span class="brand-title">我們的 6 個月座標</span>
-      <span class="demo-badge">6 MONTHS</span>
-      <span class="progress-text" id="progressText">已探索 0 / 10</span>
+      <span class="brand-title">我們的專屬足跡</span>
+      <span class="demo-badge">OUR MAP</span>
+      <span class="progress-text" id="progressText">已探索 0 / 26</span>
     </div>
     <div class="controls-cluster">
       <div class="theme-swatches" role="group" aria-label="地圖色調風格">
@@ -240,20 +245,21 @@
     <button type="button" class="btn btn-secondary" id="cancelAddPinBtn" style="padding:3px 10px;font-size:11.5px;">取消</button>
   </div>
 
-  <main id="map" aria-label="6 個月互動回憶地圖"></main>
+  <main id="map" aria-label="互動回憶地圖"></main>
 
   <aside class="story-drawer" id="storyDrawer" aria-live="polite">
     <div class="drawer-top">
-      <span class="month-tag" id="drawerMonthTag">Month 1</span>
+      <span class="month-tag" id="drawerTag">🇭🇰 香港</span>
       <button type="button" class="close-btn" id="closeDrawerBtn" aria-label="關閉">✕</button>
     </div>
     <div class="polaroid-card">
       <div class="polaroid-visual" id="drawerVisual">
-        <span class="polaroid-emoji-scene">⛴️</span>
+        <img id="drawerImg" alt="回憶合照" title="點擊放大睇全圖">
+        <span class="polaroid-emoji-scene" id="drawerEmoji">⚽</span>
       </div>
       <div class="polaroid-caption">
-        <span id="drawerDate">Day 01</span>
-        <span id="drawerCoords">22.2938°N, 114.1688°E</span>
+        <span id="drawerDate"></span>
+        <span id="drawerCoords" style="margin-left:auto;">22.3223°N, 114.1973°E</span>
       </div>
     </div>
     <h2 class="story-title" id="drawerTitle">地點名稱</h2>
@@ -264,18 +270,23 @@
     </div>
   </aside>
 
-  <nav class="timeline-dock" id="monthTrack" aria-label="6 個月時間軸">
-    <button type="button" class="month-btn is-active" data-month="all">全景</button>
-    <button type="button" class="month-btn" data-month="1">M1</button>
-    <button type="button" class="month-btn" data-month="2">M2</button>
-    <button type="button" class="month-btn" data-month="3">M3</button>
-    <button type="button" class="month-btn" data-month="4">M4</button>
-    <button type="button" class="month-btn" data-month="5">M5</button>
-    <button type="button" class="month-btn" data-month="6">M6</button>
+  <div class="lightbox-backdrop" id="photoLightbox" role="dialog" aria-label="放大相片">
+    <img id="lightboxImg" alt="放大合照">
+  </div>
+
+  <nav class="timeline-dock" id="tripTrack" aria-label="旅程足跡導覽">
+    <button type="button" class="filter-btn is-active" data-group="all">全部足跡 (26)</button>
+    <button type="button" class="filter-btn" data-group="hk">🇭🇰 香港日常</button>
+    <button type="button" class="filter-btn" data-group="okinawa">🇯🇵 沖繩</button>
+    <button type="button" class="filter-btn" data-group="start">💖 Amsterdam 起點</button>
+    <button type="button" class="filter-btn" data-group="germany">🇩🇪 德國浪漫之路</button>
+    <button type="button" class="filter-btn" data-group="belgium">🇧🇪 比利時</button>
+    <button type="button" class="filter-btn" data-group="uk">🇬🇧 英國</button>
+    <button type="button" class="filter-btn" data-group="other_eu">🇫🇷 巴黎 · 布拉格 · 荷蘭</button>
     <button type="button" class="btn btn-primary" id="flyNextBtn" style="margin-left:4px;">下一站 ✈</button>
   </nav>
 
-  <div class="coords-pill" id="coordsPill">HK · 22.3625°N, 114.1425°E (Zoom 11)</div>
+  <div class="coords-pill" id="coordsPill">HK · 22.3550°N, 114.1850°E</div>
 
   <div class="modal-backdrop" id="addPinModal">
     <form class="modal-card" id="addPinForm">
@@ -293,7 +304,11 @@
       </div>
       <div>
         <label class="field-label" for="pinTitleInput">地點名稱</label>
-        <input class="field-input" id="pinTitleInput" required maxlength="40" placeholder="例如：第一次拖手個巴士站 / 下次一齊去嘅海灘">
+        <input class="field-input" id="pinTitleInput" required maxlength="40" placeholder="例如：香港街角 / 下次一齊去嘅地方">
+      </div>
+      <div>
+        <label class="field-label" for="pinDateInput">日期（選填，留空即隱藏）</label>
+        <input class="field-input" id="pinDateInput" maxlength="20" placeholder="例如：2025/06/05（可留空）">
       </div>
       <div>
         <label class="field-label" for="pinStoryInput">想同我講嘅悄悄話</label>
@@ -310,12 +325,13 @@
     </form>
   </div>
 
+  <!-- Pokeball Capture Boyfriend Mini-Game -->
   <section class="poke-overlay" id="pokeGameOverlay" role="dialog" aria-modal="true" aria-labelledby="pokeGameTitle">
     <div class="poke-console">
       <div class="poke-topbar">
         <div>
           <span class="poke-led" id="pokeLed"></span>
-          <span id="pokeGameTitle">6 個月紀念戰 · 捉住男朋友</span>
+          <span id="pokeGameTitle">紀念戰 · 捉住男朋友</span>
         </div>
         <div style="display:flex;gap:6px;">
           <button type="button" class="poke-mini-btn" id="toggleCustomBfBtn">📷 換相/改名</button>
@@ -333,7 +349,7 @@
         <div class="enemy-hud">
           <div class="hud-row">
             <span id="hudBfName">野生嘅 男朋友 ♂</span>
-            <span class="hud-lv">Lv.180</span>
+            <span class="hud-lv">Lv.MAX</span>
           </div>
           <div class="hud-bar-wrap">
             <span class="hud-bar-tag">心動值</span>
@@ -341,13 +357,15 @@
           </div>
           <div class="hud-sub">
             <span id="hudStatus">狀態：野生出沒中</span>
-            <span id="hudRate">收服率 75%</span>
+            <span id="hudRate">收服率 80%</span>
           </div>
         </div>
         <div class="enemy-platform"></div>
         <div class="bf-target" id="bfTarget">
           <div class="bf-emote" id="bfEmote">♥</div>
-          <img class="bf-photo-avatar" id="bfPhotoAvatar" alt="男朋友頭像">
+          <img class="bf-photo-avatar" id="bfPhotoAvatar" src="photos/bf.jpg" alt="男朋友頭像"
+               onload="this.style.display='block';document.getElementById('bfDefaultSvg').style.display='none';"
+               onerror="this.style.display='none';document.getElementById('bfDefaultSvg').style.display='block';">
           <svg id="bfDefaultSvg" width="104" height="114" viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg">
             <ellipse cx="60" cy="122" rx="34" ry="7" fill="rgba(0,0,0,0.18)"/>
             <path d="M34 78 Q60 68 86 78 L92 116 Q60 122 28 116 Z" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>
@@ -372,7 +390,7 @@
       </div>
 
       <div class="poke-dialog" id="pokeDialog">
-        <div class="poke-msg" id="pokeMsg">野生嘅「男朋友」出現了！準備好收服佢慶祝拍拖 6 個月未？</div>
+        <div class="poke-msg" id="pokeMsg">由又一城、尖東捉 Pokémon 到現實——野生嘅「男朋友」出現了！快啲收服佢啦！</div>
         <div class="poke-actions">
           <button type="button" class="poke-act-btn is-throw" id="throwBallBtn">🔴 掟出 Pokéball 收服佢！</button>
           <button type="button" class="poke-act-btn" id="sweetBtn">💕 撒嬌心心 (+心動)</button>
@@ -383,38 +401,231 @@
       <div class="gotcha-card" id="gotchaCard">
         <div style="font-size:28px;">✨💖✨</div>
         <strong style="font-size:18px;color:#e11d48;" id="gotchaTitle">GOTCHA！成功收服男朋友！</strong>
-        <p style="margin:0;font-size:13px;color:#334155;">圖鑑編號 NO.006 · 專屬羈絆已滿 6 個月（180 日）！<br>快啲一齊打開我哋跨越香港、沖繩同歐洲嘅回憶地圖啦 ♥</p>
-        <button type="button" class="btn btn-primary" id="unlockMapBtn" style="margin-top:6px;padding:10px 20px;font-size:14px;">🗺️ 解鎖我哋嘅 6 個月回憶地圖 →</button>
+        <p style="margin:0;font-size:13px;color:#334155;">由香港捉 Pokémon、睇港隊，一路行到沖繩同歐洲——我哋嘅 26 個專屬座標已經解鎖喇 ♥</p>
+        <button type="button" class="btn btn-primary" id="unlockMapBtn" style="margin-top:6px;padding:10px 20px;font-size:14px;">🗺️ 解鎖我哋嘅回憶地圖 →</button>
       </div>
     </div>
   </section>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script>
     (function () {
       "use strict";
 
-      var REGIONS = {
-        hk: { label: "HK", center: [22.3625, 114.1425], zoom: 11, flyZoom: 16 },
-        okinawa: { label: "OKINAWA", center: [26.48, 127.85], zoom: 10, flyZoom: 14 },
-        europe: { label: "EUROPE", center: [46.8, 7.2], zoom: 5, flyZoom: 14 }
+      var MAP_THEMES = {
+        rose: {
+          water: "#e9a6b8", land: "#f8ced9", park: "#f2bfd0", building: "#f0bccb",
+          roadMajor: "#fff5f7", roadMinor: "#fae3e9", text: "#2b1d21", halo: "#fceef2"
+        },
+        midnight: {
+          water: "#0d111a", land: "#181d29", park: "#1d2433", building: "#1f2636",
+          roadMajor: "#333d54", roadMinor: "#242c3d", text: "#e8e2d5", halo: "#141822"
+        },
+        cream: {
+          water: "#dcd3c2", land: "#f6f2e9", park: "#ebe4d5", building: "#ece6da",
+          roadMajor: "#ffffff", roadMinor: "#e8e0d0", text: "#2b2623", halo: "#faf7f0"
+        }
       };
 
+      var REGIONS = {
+        hk: { label: "HK", center: [114.1850, 22.3550], zoom: 10.6, flyZoom: 15.2 },
+        okinawa: { label: "OKINAWA", center: [127.8500, 26.4200], zoom: 8.9, flyZoom: 13.8 },
+        europe: { label: "EUROPE", center: [6.5, 50.2], zoom: 4.5, flyZoom: 13.5 }
+      };
+
+      /* 26 Real Couple Footprints across Europe, Okinawa & Hong Kong */
       var INITIAL_PINS = [
-        { id: "p1", region: "hk", month: 1, date: "Month 1 · 香港", title: "尖沙咀天星碼頭木長椅", lat: 22.2938, lng: 114.1688, emoji: "⛴️", story: "【示範回憶】吹住海風傾到唔捨得走嘅夜晚，原來由嗰一刻開始，每個週末都想留畀你。" },
-        { id: "p2", region: "hk", month: 1, date: "Month 1 · 香港", title: "旺角花墟街角", lat: 22.3256, lng: 114.1722, emoji: "💐", story: "【示範回憶】行過花墟聞到成條街都係花香，你突然拖實我隻手過馬路。" },
-        { id: "p3", region: "hk", month: 2, date: "Month 2 · 香港", title: "上環太平山街小斜路", lat: 22.2849, lng: 114.1483, emoji: "☕", story: "【示範回憶】搵間安靜 Cafe 坐低飲啡，連發呆望住條街都覺得好幸福。" },
-        { id: "p4", region: "hk", month: 2, date: "Month 2 · 香港", title: "堅尼地城海傍欄杆", lat: 22.2839, lng: 114.1272, emoji: "🌅", story: "【示範回憶】一齊睇住鹹蛋黃日落慢慢沉落海，影低咗我最鍾意嗰張合照。" },
-        { id: "p5", region: "okinawa", month: 3, date: "Month 3 · 沖繩", title: "沖繩美麗海水族館黑潮之海", lat: 26.6943, lng: 127.8779, emoji: "🐋", story: "【示範回憶】企喺巨大鯨鯊玻璃前面，藍色嘅光映住你塊面，好似成個海底世界得返我哋兩個。" },
-        { id: "p6", region: "okinawa", month: 3, date: "Month 3 · 沖繩", title: "萬座毛海邊懸崖步道", lat: 26.5049, lng: 127.8502, emoji: "🌊", story: "【示範回憶】沖繩嘅海風吹到頭髮亂晒，但一齊自駕兜風聽住歌真係超開心！" },
-        { id: "p7", region: "hk", month: 4, date: "Month 4 · 香港", title: "沙田城門河畔單車徑", lat: 22.3835, lng: 114.1932, emoji: "🚲", story: "【示範回憶】踩單車踩到肚餓去搵宵夜，平平淡淡嘅日常已經係最好嘅禮物。" },
-        { id: "p8", region: "europe", month: 5, date: "Month 5 · 歐洲", title: "巴黎鐵塔戰神廣場草地", lat: 48.8584, lng: 2.2945, emoji: "🗼", story: "【示範回憶】跨越半個地球一齊睇整點閃燈，多謝你陪我將幻想變成真嘅旅行足跡。" },
-        { id: "p9", region: "europe", month: 5, date: "Month 5 · 歐洲", title: "威尼斯水城小橋", lat: 45.4342, lng: 12.3385, emoji: "🛶", story: "【示範回憶】喺迷宮咁嘅水巷入面亂行唔睇地圖，只要拖住你就唔怕蕩失路。" },
-        { id: "p10", region: "hk", month: 6, date: "Month 6 · 香港", title: "西九海濱草地 · 半年紀念站", lat: 22.3014, lng: 114.1588, emoji: "🥂", story: "【示範回憶】不知不覺一齊行過咗 6 個月！未來仲有好多個國家同香港街角等你帶我去落 Pin ❤️" }
+        /* --- EUROPE (01 - 13) --- */
+        {
+          id: "p01", num: 1, region: "europe", group: "start",
+          tag: "💖 紀念起點 · 荷蘭", date: "2025/06/05",
+          title: "阿姆斯特丹（Amsterdam）",
+          lat: 52.3731, lng: 4.8926, emoji: "🌷", photo: "photos/01-amsterdam.jpg",
+          story: "2025/06/05 喺 Amsterdam 正式一齊 ❤️ 我哋故事嘅起點，由呢個運河城市開始一齊走遍世界。"
+        },
+        {
+          id: "p02", num: 2, region: "europe", group: "germany",
+          tag: "🇩🇪 德國 · 浪漫之路起點", date: "",
+          title: "烏茲堡（Würzburg）",
+          lat: 49.7931, lng: 9.9278, emoji: "🍷", photo: "photos/02-wuerzburg.jpg",
+          story: "浪漫之路嘅北端起點，一齊走過世界遺產烏茲堡宮殿同埋超浪漫嘅舊美茵橋。"
+        },
+        {
+          id: "p03", num: 3, region: "europe", group: "germany",
+          tag: "🇩🇪 德國 · 浪漫之路", date: "",
+          title: "羅騰堡（Rothenburg ob der Tauber）",
+          lat: 49.3746, lng: 10.1806, emoji: "🏘️", photo: "photos/03-rothenburg.jpg",
+          story: "好似行入童話書入面嘅中世紀古城，踩住石板路喺經典嘅 Plönlein 普連萊小廣場同半木造小屋前留影。"
+        },
+        {
+          id: "p04", num: 4, region: "europe", group: "germany",
+          tag: "🇩🇪 德國 · 浪漫之路", date: "",
+          title: "奧格斯堡（Augsburg）",
+          lat: 48.3689, lng: 10.8983, emoji: "🏛️", photo: "photos/04-augsburg.jpg",
+          story: "德國歷史最悠久嘅城市之一，一齊探索市政廳金色大廳同埋世界最古老嘅福利住宅區富格萊（Fuggerei）。"
+        },
+        {
+          id: "p05", num: 5, region: "europe", group: "germany",
+          tag: "🇩🇪 德國 · 浪漫之路終點", date: "",
+          title: "富森與新天鵝堡（Füssen & Neuschwanstein）",
+          lat: 47.5576, lng: 10.7498, emoji: "🏰", photo: "photos/05-neuschwanstein.jpg",
+          story: "浪漫之路嘅南端終點，喺湖泊同阿爾卑斯山環繞之下，親眼望住迪士尼城堡原型新天鵝堡同維斯教堂。"
+        },
+        {
+          id: "p06", num: 6, region: "europe", group: "other_eu",
+          tag: "🇨🇿 捷克", date: "",
+          title: "布拉格（Prague）",
+          lat: 50.0865, lng: 14.4114, emoji: "🕰️", photo: "photos/06-prague.jpg",
+          story: "紅屋頂與古老石橋交織嘅浪漫之城，同你喺布拉格街頭慢慢散步。"
+        },
+        {
+          id: "p07", num: 7, region: "europe", group: "other_eu",
+          tag: "🇫🇷 法國", date: "",
+          title: "巴黎（Paris）",
+          lat: 48.8584, lng: 2.2945, emoji: "🗼", photo: "photos/07-paris.jpg",
+          story: "一齊去到浪漫之都巴黎，將鐵塔下嘅風景變成屬於我哋兩個人嘅回憶。"
+        },
+        {
+          id: "p08", num: 8, region: "europe", group: "uk",
+          tag: "🇬🇧 英國", date: "",
+          title: "曼徹斯特（Manchester）",
+          lat: 53.4808, lng: -2.2426, emoji: "⚽", photo: "photos/08-manchester.jpg",
+          story: "充滿英倫活力嘅曼城，又多一個同你一齊踏足過嘅英國城市。"
+        },
+        {
+          id: "p09", num: 9, region: "europe", group: "uk",
+          tag: "🇬🇧 英國", date: "",
+          title: "倫敦（London）",
+          lat: 51.5007, lng: -0.1246, emoji: "🎡", photo: "photos/09-london.jpg",
+          story: "泰晤士河畔與倫敦街頭，同你一齊行過嘅每條街都特別難忘。"
+        },
+        {
+          id: "p10", num: 10, region: "europe", group: "other_eu",
+          tag: "🇳🇱 荷蘭 · 萊頓", date: "",
+          title: "萊頓（Leiden）",
+          lat: 52.1595, lng: 4.4931, emoji: "🚲", photo: "photos/10-netherlands.jpg",
+          story: "古老運河、風車與紅磚小巷交織嘅大學城 Leiden，喺荷蘭留低屬於我哋嘅自在腳印。"
+        },
+        {
+          id: "p11", num: 11, region: "europe", group: "belgium",
+          tag: "🇧🇪 比利時", date: "",
+          title: "安特衛普（Antwerp）",
+          lat: 51.2213, lng: 4.4051, emoji: "💎", photo: "photos/11-antwerp.jpg",
+          story: "比利時旅程其中一站，一齊感受安特衛普華麗車站與古典建築嘅氣氛。"
+        },
+        {
+          id: "p12", num: 12, region: "europe", group: "belgium",
+          tag: "🇧🇪 比利時", date: "",
+          title: "根特（Ghent）",
+          lat: 51.0543, lng: 3.7174, emoji: "🦢", photo: "photos/12-ghent.jpg",
+          story: "運河兩岸倒映住中世紀尖塔嘅根特，靜靜地同你並肩睇風景已經好滿足。"
+        },
+        {
+          id: "p13", num: 13, region: "europe", group: "belgium",
+          tag: "🇧🇪 比利時", date: "",
+          title: "布魯塞爾（Brussels）",
+          lat: 50.8467, lng: 4.3525, emoji: "🧇", photo: "photos/13-brussels.jpg",
+          story: "大廣場、窩夫與朱古力香氣，為比利時三城記低甜甜嘅一筆。"
+        },
+
+        /* --- OKINAWA (14 - 19) --- */
+        {
+          id: "p14", num: 14, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 那霸", date: "2025/08/29",
+          title: "國際通（Kokusai Dori）",
+          lat: 26.2153, lng: 127.6859, emoji: "🌺", photo: "photos/14-kokusaidori.jpg",
+          story: "2025/08/29 沖繩之旅熱鬧登場！一齊行國際通掃街買手信，感受滿滿南國度假氣氛。"
+        },
+        {
+          id: "p15", num: 15, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 那霸", date: "",
+          title: "波上宮神社（Naminoue Shrine）",
+          lat: 26.2207, lng: 127.6712, emoji: "⛩️", photo: "photos/15-naminoue.jpg",
+          story: "佇立喺海邊珊瑚礁懸崖上面嘅波上宮神社，伴住海風一齊參拜祈福。"
+        },
+        {
+          id: "p16", num: 16, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 北部", date: "",
+          title: "古宇利島（Kouri Island）",
+          lat: 26.7061, lng: 128.0178, emoji: "🏝️", photo: "photos/16-kouri.jpg",
+          story: "跨過古宇利大橋望住兩邊透明漸層嘅古宇利藍大海，靚到唔捨得眨眼。"
+        },
+        {
+          id: "p17", num: 17, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 本部", date: "",
+          title: "沖繩美麗海水族館（Churaumi Aquarium）",
+          lat: 26.6943, lng: 127.8779, emoji: "🐋", photo: "photos/17-churaumi.jpg",
+          story: "企喺壯觀嘅黑潮之海大水槽前面，同你一齊仰望鯨鯊同鬼蝠魟慢慢游過。"
+        },
+        {
+          id: "p18", num: 18, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 北谷", date: "",
+          title: "美國村（American Village）",
+          lat: 26.3164, lng: 127.7576, emoji: "🌴", photo: "photos/18-american-village.jpg",
+          story: "繽紛建築配上海邊日落同霓虹燈色，喺美國村悠閒行街睇海。"
+        },
+        {
+          id: "p19", num: 19, region: "okinawa", group: "okinawa",
+          tag: "🇯🇵 沖繩 · 南部", date: "",
+          title: "沖繩鐘乳洞（玉泉洞）",
+          lat: 26.1396, lng: 127.7501, emoji: "🪨", photo: "photos/19-cave.jpg",
+          story: "行入歷經三十萬年形成嘅壯觀鐘乳石洞穴探險，清涼又震撼嘅奇幻一站。"
+        },
+
+        /* --- HONG KONG (20 - 26) --- */
+        {
+          id: "p20", num: 20, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 啟德", date: "",
+          title: "啟德 · 睇港隊踢波",
+          lat: 22.3223, lng: 114.1973, emoji: "⚽", photo: "photos/20-kaitak.jpg",
+          story: "全場紅海一齊嗌「We are Hong Kong」！同你坐喺啟德睇港隊踢波，氣氛熱血爆棚！"
+        },
+        {
+          id: "p21", num: 21, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 西貢", date: "",
+          title: "西貢（Sai Kung）",
+          lat: 22.3814, lng: 114.2743, emoji: "⛵", photo: "photos/21-saikung.jpg",
+          story: "吹住海風喺西貢海傍散步放慢節奏，好似喺香港偷咗個小假期咁寫意。"
+        },
+        {
+          id: "p22", num: 22, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 西九", date: "",
+          title: "西九文化區海濱（West Kowloon）",
+          lat: 22.3014, lng: 114.1588, emoji: "🌅", photo: "photos/22-westkowloon.jpg",
+          story: "望住維港海景同日落餘暉傾計散步，香港最舒服浪漫嘅海邊角落。"
+        },
+        {
+          id: "p23", num: 23, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 旺角", date: "",
+          title: "旺角信和中心（Sino Centre）",
+          lat: 22.3159, lng: 114.1704, emoji: "🎮", photo: "photos/23-sino.jpg",
+          story: "屬於我哋嘅拍拖日常尋寶地，一齊逐層行信和睇公仔、精品同打機周邊！"
+        },
+        {
+          id: "p24", num: 24, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 大埔", date: "",
+          title: "大埔墟（Tai Po Market）",
+          lat: 22.4485, lng: 114.1687, emoji: "🍜", photo: "photos/24-taipo.jpg",
+          story: "喺大埔墟周圍搵好嘢食、行街傾計，平平淡淡嘅日常已經好開心。"
+        },
+        {
+          id: "p25", num: 25, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 訓練員足跡", date: "",
+          title: "又一城 · 捉 Pokémon",
+          lat: 22.3373, lng: 114.1745, emoji: "🔴", photo: "photos/25-festivalwalk.jpg",
+          story: "兩個人拎住電話喺又一城並肩作戰捉 Pokémon，最好玩永遠係有你做我隊友！"
+        },
+        {
+          id: "p26", num: 26, region: "hk", group: "hk",
+          tag: "🇭🇰 香港 · 訓練員足跡", date: "",
+          title: "尖東 · 捉 Pokémon",
+          lat: 22.2982, lng: 114.1778, emoji: "⚡", photo: "photos/26-tsteast.jpg",
+          story: "由日頭行到夜晚喺尖東捉 Pokémon，捉幾多神獸都唔及收服咗你咁開心 ❤️"
+        }
       ];
 
-      var STORAGE_PINS_KEY = "dennis_6m_custom_pins_v1";
-      var STORAGE_READ_KEY = "dennis_6m_read_ids_v1";
+      var STORAGE_PINS_KEY = "dennis_6m_custom_pins_v3";
+      var STORAGE_READ_KEY = "dennis_6m_read_ids_v3";
 
       var pins = INITIAL_PINS.slice();
       try {
@@ -426,12 +637,61 @@
       try { readIds = JSON.parse(localStorage.getItem(STORAGE_READ_KEY) || "{}") || {}; } catch (e) {}
 
       var map = null;
-      var markerLayer = null;
+      var styleReady = false;
+      var activeTheme = "rose";
+      var activeMarkers = [];
       var currentRegion = "hk";
-      var activeMonth = "all";
+      var activeGroup = "all";
       var currentPinIndex = -1;
       var isAddingPin = false;
       var pendingLatLng = null;
+
+      function applyVectorTheme() {
+        if (!map || !styleReady) return;
+        var pal = MAP_THEMES[activeTheme] || MAP_THEMES.rose;
+        var layers = (map.getStyle() && map.getStyle().layers) || [];
+
+        layers.forEach(function (layer) {
+          var id = (layer.id || "").toLowerCase();
+          var srcLayer = (layer["source-layer"] || "").toLowerCase();
+
+          if (
+            id.indexOf("boundary") !== -1 || srcLayer.indexOf("boundary") !== -1 ||
+            id.indexOf("border") !== -1 || id.indexOf("ferry") !== -1 ||
+            id.indexOf("aeroway") !== -1 || id.indexOf("rail") !== -1 || id.indexOf("transit") !== -1
+          ) {
+            try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (e) {}
+            return;
+          }
+
+          try {
+            if (layer.type === "background") {
+              map.setPaintProperty(layer.id, "background-color", pal.land);
+            } else if (layer.type === "fill") {
+              if (id.indexOf("water") !== -1 || srcLayer.indexOf("water") !== -1) {
+                map.setPaintProperty(layer.id, "fill-color", pal.water);
+                map.setPaintProperty(layer.id, "fill-outline-color", pal.water);
+              } else if (id.indexOf("building") !== -1) {
+                map.setPaintProperty(layer.id, "fill-color", pal.building);
+              } else {
+                map.setPaintProperty(layer.id, "fill-color", pal.park);
+              }
+            } else if (layer.type === "line") {
+              if (id.indexOf("water") !== -1) {
+                map.setPaintProperty(layer.id, "line-color", pal.water);
+              } else if (id.indexOf("motorway") !== -1 || id.indexOf("trunk") !== -1 || id.indexOf("primary") !== -1) {
+                map.setPaintProperty(layer.id, "line-color", pal.roadMajor);
+              } else {
+                map.setPaintProperty(layer.id, "line-color", pal.roadMinor);
+              }
+            } else if (layer.type === "symbol") {
+              map.setPaintProperty(layer.id, "text-color", pal.text);
+              map.setPaintProperty(layer.id, "text-halo-color", pal.halo);
+              map.setPaintProperty(layer.id, "text-halo-width", 1.4);
+            }
+          } catch (err) {}
+        });
+      }
 
       function updateProgress() {
         var count = 0;
@@ -440,27 +700,32 @@
       }
 
       function getFilteredPins() {
-        if (activeMonth === "all") return pins;
-        var m = parseInt(activeMonth, 10);
-        return pins.filter(function (p) { return p.month === m; });
+        if (activeGroup === "all") return pins;
+        return pins.filter(function (p) { return p.group === activeGroup; });
       }
 
       function renderMarkers() {
-        if (!markerLayer) return;
-        markerLayer.clearLayers();
-        getFilteredPins().forEach(function (pin) {
+        if (!map) return;
+        activeMarkers.forEach(function (mk) { mk.remove(); });
+        activeMarkers = [];
+
+        getFilteredPins().forEach(function (pin, idx) {
           var isRead = Boolean(readIds[pin.id]);
           var cls = "memory-pin " + (pin.type === "wish" ? "is-wish" : (isRead ? "is-read" : "is-unread"));
-          var symbol = pin.type === "wish" ? "✦" : (isRead ? "♥" : pin.month);
-          var icon = L.divIcon({
-            className: "memory-pin-wrap",
-            html: '<div class="' + cls + '"><span>' + symbol + '</span></div>',
-            iconSize: [30, 30],
-            iconAnchor: [15, 30]
+          var symbol = pin.type === "wish" ? "✦" : (isRead ? "♥" : (pin.num || (idx + 1)));
+
+          var wrap = document.createElement("div");
+          wrap.className = "memory-pin-wrap";
+          wrap.innerHTML = '<div class="' + cls + '"><span>' + symbol + '</span></div>';
+          wrap.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            openPinStory(pin);
           });
-          var m = L.marker([pin.lat, pin.lng], { icon: icon });
-          m.on("click", function () { openPinStory(pin); });
-          markerLayer.addLayer(m);
+
+          var mk = new maplibregl.Marker({ element: wrap, anchor: "bottom" })
+            .setLngLat([pin.lng, pin.lat])
+            .addTo(map);
+          activeMarkers.push(mk);
         });
       }
 
@@ -479,16 +744,42 @@
         var list = getFilteredPins();
         currentPinIndex = list.findIndex(function (x) { return x.id === pin.id; });
 
-        document.getElementById("drawerMonthTag").textContent = pin.type === "wish" ? "✦ 許願座標" : ("Month " + pin.month);
-        document.getElementById("drawerDate").textContent = pin.date || "專屬座標";
-        document.getElementById("drawerCoords").textContent = pin.lat.toFixed(4) + "°N, " + pin.lng.toFixed(4) + "°E";
+        document.getElementById("drawerTag").textContent = pin.type === "wish" ? "✦ 許願座標" : (pin.tag || "專屬足跡");
+
+        var dateEl = document.getElementById("drawerDate");
+        if (pin.date && pin.date.trim() !== "") {
+          dateEl.textContent = "📅 " + pin.date;
+          dateEl.style.display = "inline";
+        } else {
+          dateEl.textContent = "";
+          dateEl.style.display = "none";
+        }
+
+        document.getElementById("drawerCoords").textContent =
+          Math.abs(pin.lat).toFixed(4) + (pin.lat >= 0 ? "°N, " : "°S, ") +
+          Math.abs(pin.lng).toFixed(4) + (pin.lng >= 0 ? "°E" : "°W");
         document.getElementById("drawerTitle").textContent = pin.title;
         document.getElementById("drawerStory").textContent = pin.story;
 
-        var visual = document.getElementById("drawerVisual");
-        visual.innerHTML = pin.photo
-          ? '<img src="' + pin.photo + '" alt="回憶合照">'
-          : '<span class="polaroid-emoji-scene">' + (pin.emoji || "💖") + '</span>';
+        var imgEl = document.getElementById("drawerImg");
+        var emojiEl = document.getElementById("drawerEmoji");
+        emojiEl.textContent = pin.emoji || "💖";
+
+        if (pin.photo) {
+          imgEl.onload = function () {
+            imgEl.style.display = "block";
+            emojiEl.style.display = "none";
+          };
+          imgEl.onerror = function () {
+            imgEl.style.display = "none";
+            emojiEl.style.display = "flex";
+          };
+          imgEl.src = pin.photo;
+        } else {
+          imgEl.removeAttribute("src");
+          imgEl.style.display = "none";
+          emojiEl.style.display = "flex";
+        }
 
         document.getElementById("storyDrawer").classList.add("is-open");
 
@@ -496,8 +787,8 @@
           setActiveRegionButton(pin.region);
           currentRegion = pin.region;
         }
-        var targetZoom = Math.max(map.getZoom(), (REGIONS[currentRegion] && REGIONS[currentRegion].flyZoom) || 15);
-        map.flyTo([pin.lat, pin.lng], targetZoom, { duration: 1.2 });
+        var targetZoom = Math.max(map.getZoom(), (REGIONS[currentRegion] && REGIONS[currentRegion].flyZoom) || 14);
+        map.flyTo({ center: [pin.lng, pin.lat], zoom: targetZoom, duration: 1400 });
       }
 
       function switchRegion(regionKey) {
@@ -505,45 +796,65 @@
         if (!conf || !map) return;
         currentRegion = regionKey;
         setActiveRegionButton(regionKey);
-        map.flyTo(conf.center, conf.zoom, { duration: 1.4 });
+        map.flyTo({ center: conf.center, zoom: conf.zoom, duration: 1500 });
       }
 
       function initMap() {
         var hk = REGIONS.hk;
-        map = L.map("map", { center: hk.center, zoom: hk.zoom, minZoom: 3, maxZoom: 20, zoomControl: false });
-        L.control.zoom({ position: "bottomleft" }).addTo(map);
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-          subdomains: "abcd",
-          maxZoom: 20,
-          attribution: "&copy; OpenStreetMap, &copy; CARTO"
-        }).addTo(map);
+        map = new maplibregl.Map({
+          container: "map",
+          style: "https://tiles.openfreemap.org/styles/positron",
+          center: hk.center,
+          zoom: hk.zoom,
+          minZoom: 2,
+          maxZoom: 19,
+          attributionControl: false
+        });
 
-        markerLayer = L.layerGroup().addTo(map);
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
+
+        map.on("style.load", function () {
+          styleReady = true;
+          applyVectorTheme();
+        });
+
         renderMarkers();
 
-        map.on("moveend zoomend", function () {
+        map.on("moveend", function () {
           var c = map.getCenter();
           document.getElementById("coordsPill").textContent =
-            REGIONS[currentRegion].label + " · " + c.lat.toFixed(4) + "°N, " + c.lng.toFixed(4) + "°E (Zoom " + map.getZoom() + ")";
+            REGIONS[currentRegion].label + " · " + c.lat.toFixed(4) + "°N, " + c.lng.toFixed(4) + "°E";
         });
 
         map.on("click", function (e) {
           if (!isAddingPin) return;
-          pendingLatLng = e.latlng;
+          pendingLatLng = { lat: e.lngLat.lat, lng: e.lngLat.lng };
           document.getElementById("pickedCoordsText").textContent =
-            "座標：" + e.latlng.lat.toFixed(5) + "°N, " + e.latlng.lng.toFixed(5) + "°E";
+            "座標：" + pendingLatLng.lat.toFixed(5) + "°N, " + pendingLatLng.lng.toFixed(5) + "°E";
           document.getElementById("addPinModal").classList.add("is-open");
         });
       }
 
+      var lightbox = document.getElementById("photoLightbox");
+      var lightboxImg = document.getElementById("lightboxImg");
+      document.getElementById("drawerImg").addEventListener("click", function () {
+        if (!this.src || this.style.display === "none") return;
+        lightboxImg.src = this.src;
+        lightbox.classList.add("is-open");
+      });
+      lightbox.addEventListener("click", function () {
+        lightbox.classList.remove("is-open");
+      });
+
       document.querySelectorAll("[data-set-theme]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          var t = btn.getAttribute("data-set-theme");
-          if (t === "rose") document.documentElement.removeAttribute("data-theme");
-          else document.documentElement.setAttribute("data-theme", t);
+          activeTheme = btn.getAttribute("data-set-theme");
+          if (activeTheme === "rose") document.documentElement.removeAttribute("data-theme");
+          else document.documentElement.setAttribute("data-theme", activeTheme);
           document.querySelectorAll("[data-set-theme]").forEach(function (b) {
             b.setAttribute("aria-pressed", String(b === btn));
           });
+          applyVectorTheme();
         });
       });
 
@@ -551,13 +862,15 @@
         btn.addEventListener("click", function () { switchRegion(btn.getAttribute("data-region")); });
       });
 
-      document.querySelectorAll(".month-btn").forEach(function (btn) {
+      document.querySelectorAll(".filter-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          activeMonth = btn.getAttribute("data-month");
-          document.querySelectorAll(".month-btn").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+          activeGroup = btn.getAttribute("data-group");
+          document.querySelectorAll(".filter-btn").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
           renderMarkers();
           var list = getFilteredPins();
-          if (activeMonth === "all") switchRegion("hk");
+          if (activeGroup === "all") switchRegion("hk");
+          else if (activeGroup === "hk") switchRegion("hk");
+          else if (activeGroup === "okinawa") switchRegion("okinawa");
           else if (list.length > 0) openPinStory(list[0]);
         });
       });
@@ -590,14 +903,18 @@
         if (!pendingLatLng) return;
         var pType = document.getElementById("pinTypeInput").value;
         var title = document.getElementById("pinTitleInput").value.trim();
+        var dateStr = document.getElementById("pinDateInput").value.trim();
         var story = document.getElementById("pinStoryInput").value.trim();
         var file = document.getElementById("pinPhotoInput").files[0];
 
         function finalizeNewPin(photoDataUrl) {
           var newPin = {
-            id: "custom_" + Date.now(), region: currentRegion, month: 6, type: pType,
-            date: pType === "wish" ? "下個半年許願地" : "專屬新增回憶",
-            title: title, story: story, lat: pendingLatLng.lat, lng: pendingLatLng.lng,
+            id: "custom_" + Date.now(), num: pins.length + 1,
+            region: currentRegion, group: currentRegion === "hk" ? "hk" : (currentRegion === "okinawa" ? "okinawa" : "other_eu"),
+            type: pType,
+            tag: pType === "wish" ? "✦ 下個半年許願地" : "♥ 專屬新增足跡",
+            date: dateStr, title: title, story: story,
+            lat: pendingLatLng.lat, lng: pendingLatLng.lng,
             emoji: pType === "wish" ? "🌠" : "💑", photo: photoDataUrl || ""
           };
           pins.push(newPin);
@@ -631,7 +948,7 @@
 
       function closePokeGame() {
         overlay.classList.add("is-hidden");
-        setTimeout(function () { if (map) map.invalidateSize(); }, 120);
+        setTimeout(function () { if (map) map.resize(); }, 100);
       }
 
       function resetPokeGame() {
@@ -642,7 +959,7 @@
         document.getElementById("pokeDialog").style.display = "flex";
         document.getElementById("gotchaCard").classList.remove("is-visible");
         document.getElementById("hudStatus").textContent = "狀態：野生出沒中";
-        pokeMsg.textContent = "野生嘅「" + bfName + "」出現了！準備好掟出 Pokéball 收服佢未？";
+        pokeMsg.textContent = "由又一城、尖東捉 Pokémon 到現實——野生嘅「" + bfName + "」出現了！快啲收服佢啦！";
       }
 
       function throwPokeball() {
@@ -683,7 +1000,7 @@
       document.getElementById("runAwayBtn").addEventListener("click", function () {
         if (isBusyThrowing) return;
         document.getElementById("bfEmote").textContent = "🥺";
-        pokeMsg.textContent = "逃跑失敗！已經一齊 6 個月，今次走唔甩㗎喇 ❤️ 快啲掟波啦！";
+        pokeMsg.textContent = "逃跑失敗！由 Amsterdam 一齊到而家，走唔甩㗎喇 ❤️ 快啲掟波啦！";
       });
 
       document.getElementById("skipPokeBtn").addEventListener("click", closePokeGame);
