@@ -138,7 +138,6 @@
     }
 
     /* Optional Monochrome Filter on Custom Uploaded Map Screenshot */
-    .leaflet-tile-pane,
     body.tint-custom-map .leaflet-image-layer {
       filter: var(--img-filter);
       transition: filter 0.3s ease;
@@ -188,6 +187,7 @@
 
     .region-selector,
     .map-bg-tools {
+      display: none !important;
       pointer-events: auto;
       display: flex;
       align-items: center;
@@ -1769,7 +1769,7 @@
           center: [22.3625, 114.1425],
           zoom: 11,
           minZoom: 10,
-          maxZoom: 17,
+          maxZoom: 19,
           flyZoom: 14,
           bounds: [[22.15, 113.82], [22.56, 114.44]]
         },
@@ -1778,7 +1778,7 @@
           center: [26.4750, 127.9100],
           zoom: 10,
           minZoom: 8,
-          maxZoom: 16,
+          maxZoom: 19,
           flyZoom: 12,
           bounds: [[26.04, 127.52], [26.90, 128.36]]
         },
@@ -1787,7 +1787,7 @@
           center: [46.3000, 7.2000],
           zoom: 5,
           minZoom: 4,
-          maxZoom: 13,
+          maxZoom: 19,
           flyZoom: 7,
           bounds: [[35.5, -10.0], [58.5, 22.0]]
         }
@@ -2205,11 +2205,6 @@
         });
 
         baseCartoLayer = L.layerGroup().addTo(map);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '© OpenStreetMap'
-        }).addTo(map);
-          
         pinLayerGroup = L.layerGroup().addTo(map);
 
         map.on('moveend zoomend', () => {
@@ -2226,13 +2221,13 @@
         });
 
         renderRegionBaseMap();
+        return；
         renderPins();
         updateStatusBar();
       }
 
       // Render accurate geographic coastlines, islands, roads, labels OR user-uploaded screenshot
       function renderRegionBaseMap() {
-        return;
         if (!map || !baseCartoLayer) return;
         baseCartoLayer.clearLayers();
         if (imageOverlayLayer) {
