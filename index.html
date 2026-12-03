@@ -1,0 +1,3229 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>我們的 6 個月座標 · Our 6 Months Memory Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    :root {
+      /* Dusty Rose Theme (Queering the Map Inspired) */
+      --bg-tint: #f2b8c6;
+      --map-water: #eab3c1;
+      --map-land: #fbf2f4;
+      --map-land-stroke: #c48b99;
+      --map-road: rgba(145, 88, 103, 0.28);
+      --map-railway: rgba(92, 48, 60, 0.38);
+      --map-park: rgba(218, 172, 184, 0.42);
+      --surface: rgba(255, 250, 251, 0.95);
+      --surface-solid: #fffafb;
+      --ink: #191718;
+      --muted: #685b5f;
+      --border: rgba(25, 23, 24, 0.14);
+      --pin-bg: #191718;
+      --pin-ink: #fffafb;
+      --pin-read-bg: #c93b5b;
+      --pin-wish-bg: #2563eb;
+      --pin-glow: rgba(25, 23, 24, 0.36);
+      --accent: #191718;
+      --accent-ink: #fffafb;
+      --badge-bg: rgba(25, 23, 24, 0.08);
+      --polaroid-bg: #ffffff;
+      --shadow-lg: 0 18px 42px rgba(20, 14, 16, 0.18), 0 4px 12px rgba(20, 14, 16, 0.08);
+      --shadow-sm: 0 4px 14px rgba(20, 14, 16, 0.12);
+      --img-filter: grayscale(100%) contrast(106%) brightness(102%) sepia(24%) hue-rotate(308deg) saturate(165%);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="midnight"] {
+      --bg-tint: #111318;
+      --map-water: #0e121a;
+      --map-land: #1b202c;
+      --map-land-stroke: #3b4459;
+      --map-road: rgba(245, 196, 105, 0.22);
+      --map-railway: rgba(245, 196, 105, 0.42);
+      --map-park: rgba(38, 46, 62, 0.6);
+      --surface: rgba(24, 27, 34, 0.94);
+      --surface-solid: #181b22;
+      --ink: #f6f3ec;
+      --muted: #a09d96;
+      --border: rgba(245, 196, 105, 0.22);
+      --pin-bg: #f5c469;
+      --pin-ink: #14161c;
+      --pin-read-bg: #f28482;
+      --pin-wish-bg: #7bdff2;
+      --pin-glow: rgba(245, 196, 105, 0.48);
+      --accent: #f5c469;
+      --accent-ink: #14161c;
+      --badge-bg: rgba(245, 196, 105, 0.14);
+      --polaroid-bg: #222631;
+      --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.42);
+      --img-filter: invert(92%) hue-rotate(180deg) grayscale(85%) contrast(112%) brightness(88%);
+    }
+
+    [data-theme="cream"] {
+      --bg-tint: #f3efe6;
+      --map-water: #dfd9cc;
+      --map-land: #faf7f0;
+      --map-land-stroke: #b5ab99;
+      --map-road: rgba(96, 84, 70, 0.24);
+      --map-railway: rgba(65, 55, 45, 0.38);
+      --map-park: rgba(208, 201, 184, 0.45);
+      --surface: rgba(252, 250, 245, 0.95);
+      --surface-solid: #fcfaf5;
+      --ink: #2b2623;
+      --muted: #756c65;
+      --border: rgba(43, 38, 35, 0.14);
+      --pin-bg: #2b2623;
+      --pin-ink: #fcfaf5;
+      --pin-read-bg: #b55239;
+      --pin-wish-bg: #3d6b58;
+      --pin-glow: rgba(43, 38, 35, 0.3);
+      --accent: #2b2623;
+      --accent-ink: #fcfaf5;
+      --badge-bg: rgba(43, 38, 35, 0.08);
+      --polaroid-bg: #ffffff;
+      --shadow-lg: 0 18px 40px rgba(43, 38, 35, 0.15), 0 4px 12px rgba(43, 38, 35, 0.06);
+      --shadow-sm: 0 4px 14px rgba(43, 38, 35, 0.1);
+      --img-filter: grayscale(100%) sepia(22%) brightness(102%) contrast(104%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--map-water);
+      line-height: 1.5;
+    }
+
+    /* Map Stage */
+    #map-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--map-water);
+      z-index: 1;
+      transition: background-color 0.3s ease;
+    }
+
+    #leaflet-stage {
+      width: 100%;
+      height: 100%;
+      background: var(--map-water) !important;
+    }
+
+    .leaflet-container {
+      background: var(--map-water) !important;
+      font-family: var(--font) !important;
+    }
+
+    body.adding-pin .leaflet-container,
+    body.adding-pin #offline-canvas {
+      cursor: crosshair !important;
+    }
+
+    /* Optional Monochrome Filter on Custom Uploaded Map Screenshot */
+    body.tint-custom-map .leaflet-image-layer {
+      filter: var(--img-filter);
+      transition: filter 0.3s ease;
+    }
+
+    /* District & Geographic Labels on Map */
+    .carto-label-icon {
+      background: transparent;
+      border: none;
+      pointer-events: none !important;
+    }
+
+    .carto-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      opacity: 0.82;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px var(--surface-solid), 0 0 6px var(--surface-solid);
+      user-select: none;
+      transform: translate(-50%, -50%);
+      display: inline-block;
+    }
+
+    .carto-label.is-water {
+      font-size: 11.5px;
+      letter-spacing: 0.22em;
+      font-weight: 700;
+      opacity: 0.52;
+      text-shadow: none;
+    }
+
+    /* Regions & Custom Map Image Bar */
+    .region-toolbar {
+      position: fixed;
+      top: 66px;
+      left: 12px;
+      z-index: 500;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 24px);
+    }
+
+    .region-selector,
+    .map-bg-tools {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .region-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .region-btn:hover {
+      color: var(--ink);
+    }
+
+    .region-btn.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .tool-chip-btn {
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.18s ease;
+    }
+
+    .tool-chip-btn:hover {
+      background: var(--badge-bg);
+    }
+
+    .tool-chip-btn.is-Subtle {
+      color: var(--muted);
+    }
+
+    /* Custom Pins */
+    .qtm-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+
+    .qtm-pin {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform-origin: bottom center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .qtm-pin:hover,
+    .qtm-pin.is-active {
+      transform: scale(1.24) translateY(-3px);
+    }
+
+    .qtm-pin-pulse {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--pin-glow);
+      animation: pinPulse 2.2s infinite ease-out;
+      pointer-events: none;
+    }
+
+    .qtm-pin.is-read .qtm-pin-pulse {
+      display: none;
+    }
+
+    @keyframes pinPulse {
+      0% { transform: scale(0.75); opacity: 0.85; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    .qtm-pin-core {
+      position: relative;
+      z-index: 2;
+      width: 24px;
+      height: 24px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      background: var(--pin-bg);
+      color: var(--pin-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+      border: 1.5px solid var(--surface-solid);
+    }
+
+    .qtm-pin.is-read .qtm-pin-core {
+      background: var(--pin-read-bg);
+      color: #ffffff;
+    }
+
+    .qtm-pin.is-wish .qtm-pin-core {
+      background: var(--pin-wish-bg);
+      color: #ffffff;
+    }
+
+    .qtm-pin-icon {
+      transform: rotate(45deg);
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    /* Cluster Marker */
+    .qtm-cluster {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--pin-bg);
+      color: var(--pin-ink);
+      border: 2px solid var(--surface-solid);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+
+    .qtm-cluster:hover {
+      transform: scale(1.12);
+    }
+
+    /* Top Floating Header Bar */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .brand-pill,
+    .controls-cluster {
+      pointer-events: auto;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      max-width: 100%;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .demo-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--badge-bg);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .progress-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .controls-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: var(--radius-pill);
+    }
+
+    .theme-swatches {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+
+    .swatch-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--ink);
+      transform: scale(1.08);
+    }
+
+    .swatch-rose { background: #f2b8c6; }
+    .swatch-midnight { background: #1c202b; box-shadow: inset 0 0 0 2px #f5c469; }
+    .swatch-cream { background: #efeae0; }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible,
+    .swatch-btn:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--badge-bg);
+    }
+
+    /* Zoom Controls */
+    .map-zoom-controls {
+      position: fixed;
+      left: 12px;
+      bottom: 88px;
+      z-index: 480;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .zoom-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Add-Pin Placement Banner */
+    .placement-banner {
+      position: fixed;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 520;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
+    }
+
+    body.adding-pin .placement-banner {
+      display: inline-flex;
+    }
+
+    .banner-cancel {
+      background: rgba(255, 255, 255, 0.2);
+      color: inherit;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Bottom 6-Month Fly-to Timeline */
+    .timeline-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      width: calc(100% - 24px);
+      max-width: 680px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 6px 8px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .month-track {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px;
+    }
+
+    .month-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .month-chip {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .month-chip:hover {
+      color: var(--ink);
+      background: var(--badge-bg);
+    }
+
+    .month-chip.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .fly-next-btn {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    /* Story Drawer */
+    .story-drawer {
+      position: fixed;
+      z-index: 550;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      left: 12px;
+      right: 12px;
+      bottom: 76px;
+      max-height: calc(100dvh - 156px);
+      border-radius: var(--radius-lg);
+      transform: translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .story-drawer.is-open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (min-width: 768px) {
+      .story-drawer {
+        top: 72px;
+        bottom: 84px;
+        left: auto;
+        right: 16px;
+        width: 380px;
+        max-height: none;
+        transform: translateX(115%);
+      }
+      .story-drawer.is-open {
+        transform: translateX(0);
+      }
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .drawer-meta-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .month-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .month-tag.is-wish {
+      background: var(--pin-wish-bg);
+      color: #ffffff;
+    }
+
+    .date-tag {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--badge-bg);
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .polaroid-card {
+      background: var(--polaroid-bg);
+      padding: 10px 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .polaroid-visual {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--badge-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .polaroid-visual svg,
+    .polaroid-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .polaroid-caption {
+      margin-top: 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .spot-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .coords-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .story-quote {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .sample-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--badge-bg);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .drawer-footer {
+      padding: 10px 18px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 650;
+      background: rgba(12, 12, 14, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 20px;
+    }
+
+    .modal-title {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-sub {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+
+    .form-input,
+    .form-textarea,
+    .form-select {
+      width: 100%;
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--map-water);
+      color: var(--ink);
+    }
+
+    .form-textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus,
+    .form-select:focus {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .type-option {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .type-option.is-selected {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .form-error {
+      color: #d92d20;
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .map-attribution {
+      position: fixed;
+      bottom: 2px;
+      right: 12px;
+      z-index: 490;
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      pointer-events: none;
+    }
+
+    /* Offline Pure Canvas Fallback if Leaflet CDN unreachable */
+    #offline-canvas {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .progress-chip {
+        display: none;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .timeline-dock {
+        padding: 5px 6px;
+      }
+      .month-chip {
+        padding: 6px 9px;
+        font-size: 11.5px;
+      }
+      .region-toolbar {
+        top: 108px;
+      }
+      .placement-banner {
+        top: 158px;
+      }
+    }
+
+    /* =========================================================
+       Pokéball Capture Boyfriend Mini-Game Overlay
+       ========================================================= */
+    .poke-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: radial-gradient(circle at 50% 25%, #2b3348 0%, #12151f 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .poke-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .poke-console {
+      width: 100%;
+      max-width: 460px;
+      background: #f8f6f0;
+      color: #1e2229;
+      border-radius: 24px;
+      border: 4px solid #222630;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      max-height: calc(100dvh - 24px);
+    }
+
+    .poke-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #222630;
+      color: #f8f6f0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .poke-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .poke-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      flex-shrink: 0;
+    }
+
+    .poke-led.is-caught {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .poke-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .poke-mini-btn {
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .poke-mini-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Battle Arena */
+    .poke-arena {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: linear-gradient(180deg, #8fd3f4 0%, #c2e9fb 56%, #a8e063 56%, #76b852 100%);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .poke-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .poke-flash.is-flashing {
+      animation: encounterFlash 0.55s ease-out;
+    }
+
+    @keyframes encounterFlash {
+      0%, 40% { opacity: 0.92; }
+      20% { opacity: 0.15; }
+      100% { opacity: 0; }
+    }
+
+    .poke-cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .poke-cloud-1 { width: 78px; height: 22px; top: 26px; left: 28px; }
+    .poke-cloud-2 { width: 104px; height: 26px; top: 48px; right: 32px; }
+
+    /* Target Grass Platform */
+    .enemy-platform {
+      position: absolute;
+      right: 30px;
+      top: 158px;
+      width: 168px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #68a347 0%, #4e8432 72%, rgba(56, 98, 35, 0.4) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 6px 0 rgba(34, 62, 22, 0.28);
+    }
+
+    /* Status HUD */
+    .enemy-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 218px;
+      background: rgba(255, 253, 245, 0.96);
+      border: 3px solid #222630;
+      border-radius: 12px 12px 12px 4px;
+      padding: 8px 10px;
+      box-shadow: 4px 4px 0 rgba(34, 38, 48, 0.22);
+      z-index: 10;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .hud-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #191c24;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-lv {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #e11d48;
+      white-space: nowrap;
+    }
+
+    .hud-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #222630;
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+
+    .hud-bar-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #facc15;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .hud-bar-track {
+      flex: 1;
+      height: 7px;
+      background: #3f4656;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hud-bar-fill {
+      height: 100%;
+      width: 38%;
+      background: linear-gradient(90deg, #fb7185, #e11d48);
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .hud-sub {
+      margin-top: 4px;
+      font-size: 10.5px;
+      color: #5b6270;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Boyfriend Sprite / Photo Target */
+    .bf-target {
+      position: absolute;
+      right: 56px;
+      top: 56px;
+      width: 116px;
+      height: 126px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      z-index: 12;
+      transform-origin: center bottom;
+      animation: bfIdle 2.2s ease-in-out infinite;
+      transition: transform 0.45s cubic-bezier(0.36, 0, 0.66, -0.56), filter 0.3s ease, opacity 0.35s ease;
+    }
+
+    @keyframes bfIdle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .bf-target.is-reacting {
+      animation: bfJump 0.5s ease;
+    }
+
+    @keyframes bfJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-14px) scale(1.06); }
+    }
+
+    /* Sucked into Pokéball beam effect */
+    .bf-target.is-capturing {
+      animation: none;
+      filter: brightness(2.5) sepia(1) hue-rotate(300deg) saturate(4);
+      transform: translate(0, 18px) scale(0.05);
+      opacity: 0;
+    }
+
+    .bf-photo-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      object-fit: cover;
+      background: #ffffff;
+      display: none;
+    }
+
+    .bf-target.has-photo .bf-photo-avatar {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .bf-target.has-photo .bf-default-svg {
+      display: none;
+    }
+
+    .bf-default-svg {
+      width: 112px;
+      height: 122px;
+      overflow: visible;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2));
+    }
+
+    .bf-emote {
+      position: absolute;
+      top: -12px;
+      right: -4px;
+      background: #ffffff;
+      border: 2.5px solid #222630;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .bf-emote.is-visible {
+      opacity: 1;
+      transform: scale(1) translateY(-4px);
+    }
+
+    /* Interactive Pokéball (Draggable + Animated) */
+    .pokeball-stage-wrap {
+      position: absolute;
+      left: 68px;
+      bottom: 18px;
+      width: 64px;
+      height: 64px;
+      z-index: 20;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .pokeball-stage-wrap:active {
+      cursor: grabbing;
+    }
+
+    .pokeball-svg-wrap {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+
+    .pokeball-stage-wrap.is-ready .pokeball-svg-wrap {
+      animation: ballReadyBob 1.6s ease-in-out infinite;
+    }
+
+    @keyframes ballReadyBob {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-5px) rotate(4deg); }
+    }
+
+    /* Throw Parabolic Flight to Target Platform */
+    .pokeball-stage-wrap.is-thrown {
+      pointer-events: none;
+      transition: left 0.58s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                  bottom 0.58s cubic-bezier(0.22, 1.45, 0.56, 1),
+                  transform 0.58s ease;
+      left: calc(100% - 144px);
+      bottom: 118px;
+      transform: scale(0.76);
+    }
+
+    .pokeball-stage-wrap.is-thrown .pokeball-svg-wrap {
+      animation: ballSpin 0.58s linear;
+    }
+
+    @keyframes ballSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(720deg); }
+    }
+
+    /* Drop onto Grass Patch */
+    .pokeball-stage-wrap.is-landed {
+      pointer-events: none;
+      transition: bottom 0.38s cubic-bezier(0.5, 0, 0.75, 0.8);
+      left: calc(100% - 144px);
+      bottom: 102px;
+      transform: scale(0.76);
+    }
+
+    /* 3-Shake Wobble Animation */
+    .pokeball-svg-wrap.wobble-once {
+      animation: pokeballWobble 0.62s ease-in-out;
+    }
+
+    @keyframes pokeballWobble {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      25% { transform: rotate(-24deg) translateX(-5px); }
+      65% { transform: rotate(20deg) translateX(4px); }
+    }
+
+    .pokeball-center-dot {
+      transition: fill 0.2s ease;
+    }
+
+    .pokeball-svg-wrap.is-blinking .pokeball-center-dot {
+      fill: #f43f5e;
+    }
+
+    .pokeball-svg-wrap.is-locked .pokeball-center-dot {
+      fill: #fde047;
+    }
+
+    /* Burst Stars & Hearts on Capture */
+    .burst-container {
+      position: absolute;
+      right: 82px;
+      bottom: 122px;
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .burst-particle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 18px;
+      opacity: 0;
+      animation: particlePop 0.95s ease-out forwards;
+    }
+
+    @keyframes particlePop {
+      0% { transform: translate(0, 0) scale(0.3); opacity: 1; }
+      75% { opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.15); opacity: 0; }
+    }
+
+    .swipe-hint-pill {
+      position: absolute;
+      left: 16px;
+      bottom: 86px;
+      background: rgba(25, 28, 36, 0.76);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Ball Type Selector Pills */
+    .ball-picker {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ball-type-btn {
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 2px solid #222630;
+      background: rgba(255, 255, 255, 0.9);
+      color: #222630;
+      cursor: pointer;
+    }
+
+    .ball-type-btn.is-active {
+      background: #e11d48;
+      color: #ffffff;
+      border-color: #222630;
+    }
+
+    /* Retro Dialogue & Command Deck */
+    .poke-deck {
+      padding: 12px 14px 14px;
+      background: #222630;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .poke-dialog-box {
+      background: #fffdf7;
+      border: 3px solid #cbd5e1;
+      outline: 2px solid #0f172a;
+      border-radius: 12px;
+      padding: 10px 13px;
+      min-height: 62px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e2229;
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+    }
+
+    .poke-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .poke-cmd-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 2px solid #0f172a;
+      background: #ffffff;
+      color: #1e2229;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 #94a3b8;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .poke-cmd-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+
+    .poke-cmd-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #94a3b8;
+    }
+
+    .poke-cmd-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .poke-cmd-btn.is-throw {
+      background: linear-gradient(135deg, #ef4444, #e11d48);
+      color: #ffffff;
+      box-shadow: 0 3px 0 #881337;
+      border-color: #881337;
+    }
+
+    .poke-cmd-btn.is-throw:hover:not(:disabled) {
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+    }
+
+    /* Caught! Pokédex Summary Card Overlay inside Console */
+    .pokedex-card {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      background: linear-gradient(180deg, #fff1f2 0%, #ffffff 100%);
+      border-top: 3px solid #222630;
+    }
+
+    .pokedex-card.is-visible {
+      display: flex;
+      animation: fadeSlideUp 0.35s ease-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pokedex-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #e11d48;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .pokedex-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .pokedex-stat-box {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 6px 4px;
+    }
+
+    .pokedex-stat-label {
+      font-size: 10.5px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .pokedex-stat-val {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .pokedex-note {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #334155;
+      background: #fffafb;
+      border: 1px dashed #fda4af;
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+
+    .pokedex-cta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pokedex-cta-row .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 9px 14px;
+    }
+
+    /* Customize Boyfriend Mini Drawer inside Console */
+    .poke-custom-bar {
+      display: none;
+      padding: 10px 14px;
+      background: #f1f5f9;
+      border-bottom: 2px solid #cbd5e1;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .poke-custom-bar.is-open {
+      display: flex;
+    }
+
+    .poke-custom-input {
+      flex: 1;
+      min-width: 130px;
+      font: inherit;
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #94a3b8;
+      background: #ffffff;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body data-theme="rose" class="tint-custom-map">
+
+  <!-- Top Header -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <span class="brand-title">我們的 6 個月座標</span>
+      <span class="demo-badge" title="以下預設拍拖回憶為 Demo 示範資料">DEMO 樣板</span>
+      <span class="progress-chip" id="progressText">已探索 0 / 8</span>
+    </div>
+
+    <div class="controls-cluster">
+      <div class="theme-swatches" role="group" aria-label="地圖色調風格">
+        <button type="button" class="swatch-btn swatch-rose" data-set-theme="rose" aria-pressed="true" title="莫蘭迪玫瑰粉"></button>
+        <button type="button" class="swatch-btn swatch-midnight" data-set-theme="midnight" aria-pressed="false" title="深夜黑金（香港夜景散步風）"></button>
+        <button type="button" class="swatch-btn swatch-cream" data-set-theme="cream" aria-pressed="false" title="復古奶油白"></button>
+      </div>
+      <button type="button" class="btn btn-secondary" id="openPokeGameBtn" title="重玩掟 Pokéball 收服男朋友小遊戲">🔴 捉男朋友</button>
+      <button type="button" class="btn btn-primary" id="toggleAddPinBtn">＋ 輪到你落 Pin</button>
+    </div>
+  </header>
+
+  <!-- Region Selector + Custom Map Image Uploader -->
+  <div class="region-toolbar">
+    <nav class="region-selector" aria-label="切換旅行版圖">
+      <button type="button" class="region-btn is-active" data-region="hk">🇭🇰 香港</button>
+      <button type="button" class="region-btn" data-region="okinawa">🇯🇵 沖繩</button>
+      <button type="button" class="region-btn" data-region="europe">🇪🇺 歐洲</button>
+    </nav>
+
+    <div class="map-bg-tools">
+      <input type="file" id="customMapFileInput" accept="image/*" hidden>
+      <button type="button" class="tool-chip-btn" id="uploadMapImgBtn" title="上載你截圖嘅 OpenStreetMap / Google Maps 圖片作為當前地區底圖">🖼 上載地圖底圖</button>
+      <button type="button" class="tool-chip-btn is-Subtle" id="toggleTintBtn" style="display:none;" title="切換原色或單色濾鏡">濾鏡：開</button>
+      <button type="button" class="tool-chip-btn is-Subtle" id="resetMapImgBtn" style="display:none;" title="重設為真實座標向量底圖">重設底圖</button>
+    </div>
+  </div>
+
+  <!-- Placement Mode Prompt -->
+  <div class="placement-banner" id="placementBanner" role="status">
+    <span>點擊地圖上任何街角或海岸，釘選你哋嘅回憶或許願座標</span>
+    <button type="button" class="banner-cancel" id="cancelAddPinBtn">取消</button>
+  </div>
+
+  <!-- Interactive Map Stage -->
+  <main id="map-container" aria-label="我們的回憶地圖">
+    <div id="leaflet-stage"></div>
+    <canvas id="offline-canvas"></canvas>
+  </main>
+
+  <!-- Zoom Buttons -->
+  <div class="map-zoom-controls" aria-label="地圖縮放">
+    <button type="button" class="zoom-btn" id="zoomInBtn" title="放大">+</button>
+    <button type="button" class="zoom-btn" id="zoomOutBtn" title="縮細">−</button>
+  </div>
+
+  <div class="map-attribution" id="coordStatusLabel">HK · 22.3625°N, 114.1425°E (Zoom 11)</div>
+
+  <!-- Story Side Drawer / Mobile Bottom Sheet -->
+  <aside class="story-drawer" id="storyDrawer" aria-live="polite">
+    <div class="drawer-header">
+      <div class="drawer-meta-tags">
+        <span class="month-tag" id="drawerMonthTag">Month 1</span>
+        <span class="date-tag" id="drawerDateTag">示範日期</span>
+      </div>
+      <button type="button" class="close-btn" id="closeDrawerBtn" aria-label="關閉故事卡">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="polaroid-card">
+        <div class="polaroid-visual" id="drawerVisual"></div>
+        <div class="polaroid-caption">
+          <h2 class="spot-title" id="drawerTitle">地點名稱</h2>
+          <span class="coords-label" id="drawerCoords">香港座標</span>
+        </div>
+      </div>
+
+      <p class="story-quote" id="drawerStory"></p>
+      <div class="sample-note" id="drawerSampleBadge">示範回憶內容（正式版可換成你哋真實合照與悄悄話）</div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-secondary" id="prevPinBtn">← 上一站</button>
+      <button type="button" class="btn btn-primary" id="nextPinBtn">下一站 →</button>
+    </div>
+  </aside>
+
+  <!-- Bottom 6-Month Fly-to Timeline -->
+  <nav class="timeline-dock" aria-label="6 個月飛行時間軸">
+    <div class="month-track" id="monthTrack">
+      <button type="button" class="month-chip is-active" data-month="0">全景</button>
+      <button type="button" class="month-chip" data-month="1">M1</button>
+      <button type="button" class="month-chip" data-month="2">M2</button>
+      <button type="button" class="month-chip" data-month="3">M3</button>
+      <button type="button" class="month-chip" data-month="4">M4</button>
+      <button type="button" class="month-chip" data-month="5">M5</button>
+      <button type="button" class="month-chip" data-month="6">M6</button>
+    </div>
+    <button type="button" class="btn btn-primary fly-next-btn" id="timelineFlyNextBtn">下一站 ✈</button>
+  </nav>
+
+  <!-- Add Pin Co-Creation Modal -->
+  <div class="modal-backdrop" id="addPinModal" role="dialog" aria-modal="true" aria-labelledby="addModalHeading">
+    <div class="modal-card">
+      <h3 class="modal-title" id="addModalHeading">釘選你嘅專屬座標</h3>
+      <p class="modal-sub" id="selectedCoordsDisplay">正在選擇地圖位置</p>
+
+      <form id="addPinForm" novalidate>
+        <div class="form-group">
+          <label class="form-label">地區歸類</label>
+          <select id="pinRegionSelect" class="form-select">
+            <option value="hk">🇭🇰 香港 (Hong Kong)</option>
+            <option value="okinawa">🇯🇵 沖繩 (Okinawa)</option>
+            <option value="europe">🇪🇺 歐洲 (Europe)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">座標類型</label>
+          <div class="type-toggle">
+            <button type="button" class="type-option is-selected" data-pin-type="memory">♥ 難忘回憶一刻</button>
+            <button type="button" class="type-option" data-pin-type="wish">✦ 下個半年許願地</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pinPlaceInput">地點/街角名稱</label>
+          <input id="pinPlaceInput" class="form-input" type="text" maxlength="40" placeholder="例如：萬座毛夕陽、西環海傍、巴黎鐵塔下" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pinDateInput">時間標記</label>
+          <input id="pinDateInput" class="form-input" type="text" maxlength="24" placeholder="例如：Month 4 · 暑假自駕遊 / 許願地">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pinStoryInput">想同對方講嘅悄悄話</label>
+          <textarea id="pinStoryInput" class="form-textarea" maxlength="220" placeholder="寫低當時嘅心情，或者點解想一齊嚟呢度..." required></textarea>
+          <div class="form-error" id="formErrorMsg">請填寫地點名稱同埋你想講嘅悄悄話。</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pinPhotoInput">配上一張相片（選填，留空會自動生成紀念插畫）</label>
+          <input id="pinPhotoInput" class="form-input" type="file" accept="image/*">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">返回地圖</button>
+          <button type="submit" class="btn btn-primary">ADD 釘上地圖</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      // Region Viewports (Hong Kong defaults to exact user-requested 22.3625, 114.1425, zoom 11)
+      const REGIONS = {
+        hk: {
+          name: 'HK',
+          center: [22.3625, 114.1425],
+          zoom: 11,
+          minZoom: 10,
+          maxZoom: 17,
+          flyZoom: 14,
+          bounds: [[22.15, 113.82], [22.56, 114.44]]
+        },
+        okinawa: {
+          name: 'OKINAWA',
+          center: [26.4750, 127.9100],
+          zoom: 10,
+          minZoom: 8,
+          maxZoom: 16,
+          flyZoom: 12,
+          bounds: [[26.04, 127.52], [26.90, 128.36]]
+        },
+        europe: {
+          name: 'EUROPE',
+          center: [46.3000, 7.2000],
+          zoom: 5,
+          minZoom: 4,
+          maxZoom: 13,
+          flyZoom: 7,
+          bounds: [[35.5, -10.0], [58.5, 22.0]]
+        }
+      };
+
+      // Accurate Real-Coordinate Coastlines, Islands & Arterial Road Networks
+      const CARTO_DATA = {
+        hk: {
+          polygons: [
+            // Hong Kong Island (accurate peninsulas: Kennedy Town, Central, Wan Chai, North Point, Chai Wan, Shek O, Cape D'Aguilar, Stanley, Repulse Bay, Brick Hill, Aberdeen, Pok Fu Lam)
+            [
+              [22.2835,114.1220],[22.2862,114.1278],[22.2884,114.1352],[22.2890,114.1430],
+              [22.2878,114.1512],[22.2864,114.1592],[22.2828,114.1665],[22.2844,114.1748],
+              [22.2862,114.1835],[22.2908,114.1938],[22.2932,114.2052],[22.2876,114.2175],
+              [22.2812,114.2292],[22.2730,114.2420],[22.2652,114.2512],[22.2588,114.2538],
+              [22.2442,114.2485],[22.2295,114.2548],[22.2080,114.2602],[22.2122,114.2472],
+              [22.2318,114.2392],[22.2435,114.2275],[22.2360,114.2215],[22.2185,114.2195],
+              [22.1965,114.2175],[22.2165,114.2085],[22.2135,114.1995],[22.2365,114.1965],
+              [22.2440,114.1840],[22.2318,114.1715],[22.2465,114.1655],[22.2485,114.1495],
+              [22.2525,114.1355],[22.2615,114.1290],[22.2715,114.1230]
+            ],
+            // Ap Lei Chau
+            [[22.2455,114.1552],[22.2435,114.1632],[22.2305,114.1585],[22.2395,114.1465]],
+            // Kowloon & New Territories Mainland (Tuen Mun -> Tsuen Wan -> Kwai Chung -> Stonecutters -> West Kowloon -> TST -> Hung Hom -> Kai Tak -> Kwun Tong -> TKO -> Clear Water Bay -> Sai Kung -> Tolo Harbour -> Sha Tin Shing Mun -> Tai Po -> Plover Cove -> Shenzhen border -> Deep Bay)
+            [
+              [22.3750,113.9220],[22.3620,113.9560],[22.3612,114.0105],[22.3665,114.0600],
+              [22.3688,114.1085],[22.3520,114.1180],[22.3340,114.1285],[22.3215,114.1310],
+              [22.3185,114.1435],[22.3268,114.1495],[22.3165,114.1565],[22.3012,114.1528],
+              [22.2988,114.1598],[22.2932,114.1684],[22.2936,114.1768],[22.3005,114.1868],
+              [22.3038,114.1928],[22.3155,114.1925],[22.3052,114.2130],[22.3082,114.2168],
+              [22.3145,114.2185],[22.3110,114.2260],[22.2912,114.2378],[22.2960,114.2540],
+              [22.3095,114.2610],[22.2950,114.2760],[22.2690,114.2985],[22.3040,114.3080],
+              [22.3450,114.2760],[22.3810,114.2740],[22.3720,114.3250],[22.3980,114.3780],
+              [22.4420,114.3720],[22.4660,114.3380],[22.4350,114.2650],[22.4255,114.2280],
+              [22.4020,114.2050],[22.3780,114.1865],[22.3845,114.1945],[22.4160,114.2110],
+              [22.4460,114.1780],[22.4580,114.2050],[22.4680,114.2580],[22.4950,114.2780],
+              [22.5320,114.2250],[22.5550,114.1450],[22.5220,114.0680],[22.4880,114.0020],
+              [22.4650,113.9750],[22.4320,113.9280],[22.4020,113.9080]
+            ],
+            // Tsing Yi Island
+            [[22.3645,114.0885],[22.3625,114.1095],[22.3480,114.1120],[22.3355,114.1085],[22.3375,114.0865],[22.3520,114.0845]],
+            // Ma Wan
+            [[22.3535,114.0565],[22.3465,114.0645],[22.3450,114.0545]],
+            // Lantau Island
+            [
+              [22.3435,114.0485],[22.3260,114.0360],[22.3080,114.0185],[22.2945,114.0195],
+              [22.2750,114.0080],[22.2620,114.0015],[22.2305,114.0025],[22.2180,113.9880],
+              [22.2330,113.9520],[22.2260,113.9150],[22.1980,113.8480],[22.2280,113.8420],
+              [22.2555,113.8565],[22.2820,113.8950],[22.2925,113.9385],[22.3155,113.9920],
+              [22.3320,114.0250]
+            ],
+            // HK International Airport (Chek Lap Kok)
+            [[22.3195,113.8950],[22.3235,113.9410],[22.2975,113.9415],[22.2955,113.8965]],
+            // Lamma Island
+            [[22.2315,114.1085],[22.2245,114.1295],[22.2050,114.1360],[22.1865,114.1385],[22.1925,114.1175],[22.2150,114.1110]],
+            // Cheung Chau
+            [[22.2185,114.0265],[22.2090,114.0335],[22.2015,114.0285],[22.2045,114.0195]],
+            // Peng Chau
+            [[22.2885,114.0385],[22.2815,114.0455],[22.2825,114.0355]],
+            // Po Toi & Ninepin / Sai Kung Islands
+            [[22.3680,114.2880],[22.3640,114.3040],[22.3460,114.2980],[22.3520,114.2850]]
+          ],
+          roads: [
+            // Island Corridor (Kennedy Town -> Sheung Wan -> Central -> Causeway Bay -> Quarry Bay -> Chai Wan)
+            [[22.2835,114.1260],[22.2872,114.1420],[22.2855,114.1555],[22.2808,114.1655],[22.2805,114.1835],[22.2888,114.1945],[22.2905,114.2085],[22.2795,114.2285],[22.2665,114.2440]],
+            // Aberdeen Tunnel & Pok Fu Lam Road
+            [[22.2845,114.1385],[22.2680,114.1325],[22.2495,114.1525],[22.2485,114.1755],[22.2795,114.1810]],
+            // Nathan Road -> Lion Rock -> Sha Tin -> Tolo Highway -> Tai Po
+            [[22.2948,114.1718],[22.3080,114.1712],[22.3205,114.1692],[22.3375,114.1765],[22.3580,114.1805],[22.3810,114.1885],[22.4080,114.2065],[22.4450,114.1720],[22.4950,114.1420]],
+            // West Kowloon Highway -> Kwai Chung -> Tsuen Wan -> Tuen Mun Road
+            [[22.3010,114.1585],[22.3245,114.1495],[22.3485,114.1285],[22.3710,114.1125],[22.3690,114.0580],[22.3650,113.9950],[22.3920,113.9720]],
+            // North Lantau Highway + Tsing Ma Bridge + Stonecutters Bridge
+            [[22.3080,113.9280],[22.2965,113.9450],[22.3260,114.0120],[22.3465,114.0565],[22.3515,114.0765],[22.3465,114.1025],[22.3255,114.1320],[22.3220,114.1485]],
+            // Kowloon East Corridor (Hung Hom -> Kwun Tong -> Tseung Kwan O)
+            [[22.3025,114.1820],[22.3280,114.1920],[22.3350,114.2085],[22.3135,114.2255],[22.3090,114.2585]]
+          ],
+          railways: [
+            // Cross-Harbour Tunnels (Western, Cross-Harbour, Eastern)
+            [[22.2875,114.1510],[22.3015,114.1555]],
+            [[22.2835,114.1815],[22.3015,114.1815]],
+            [[22.2905,114.2125],[22.3020,114.2325]]
+          ],
+          labels: [
+            { lat: 22.2975, lng: 114.1695, text: '尖沙咀 TSIM SHA TSUI' },
+            { lat: 22.3195, lng: 114.1705, text: '旺角 MONG KOK' },
+            { lat: 22.2815, lng: 114.1580, text: '中環 CENTRAL' },
+            { lat: 22.2855, lng: 114.1460, text: '上環' },
+            { lat: 22.2825, lng: 114.1285, text: '堅尼地城' },
+            { lat: 22.2800, lng: 114.1850, text: '銅鑼灣' },
+            { lat: 22.3030, lng: 114.1540, text: '西九文化區' },
+            { lat: 22.3820, lng: 114.1910, text: '沙田 SHA TIN' },
+            { lat: 22.3730, lng: 114.1140, text: '荃灣 TSUEN WAN' },
+            { lat: 22.3140, lng: 114.2250, text: '觀塘 KWUN TONG' },
+            { lat: 22.3840, lng: 114.2720, text: '西貢 SAI KUNG' },
+            { lat: 22.2650, lng: 113.9450, text: '大嶼山 LANTAU' },
+            { lat: 22.2930, lng: 114.1950, text: 'VICTORIA HARBOUR · 維多利亞港', water: true }
+          ]
+        },
+
+        okinawa: {
+          polygons: [
+            // Okinawa Main Island (Cape Hedo -> Kunigami -> Higashi -> Henoko -> Kin -> Katsuren -> Chinen -> Itoman/Kyan -> Naha -> Chatan -> Zanpa -> Manzamo -> Nago -> Motobu Peninsula/Churaumi -> Haneji -> Ogimi)
+            [
+              [26.872,128.264],[26.835,128.318],[26.755,128.315],[26.665,128.225],
+              [26.605,128.145],[26.525,128.055],[26.465,127.975],[26.435,127.925],
+              [26.375,127.885],[26.320,127.965],[26.295,127.915],[26.325,127.845],
+              [26.245,127.795],[26.185,127.828],[26.148,127.815],[26.115,127.755],
+              [26.075,127.668],[26.125,127.652],[26.198,127.642],[26.228,127.678],
+              [26.275,127.722],[26.322,127.752],[26.385,127.735],[26.439,127.712],
+              [26.448,127.765],[26.505,127.850],[26.535,127.915],[26.588,127.978],
+              [26.615,127.935],[26.638,127.882],[26.694,127.876],[26.712,127.918],
+              [26.688,127.975],[26.645,128.015],[26.685,128.085],[26.755,128.165],
+              [26.825,128.222]
+            ],
+            // Ie Island (伊江島)
+            [[26.732,127.765],[26.728,127.825],[26.705,127.818],[26.712,127.758]],
+            // Sesoko & Yagaji & Kouri Islands
+            [[26.652,127.855],[26.652,127.872],[26.636,127.868],[26.638,127.852]],
+            [[26.678,128.005],[26.675,128.032],[26.655,128.028],[26.658,128.002]],
+            [[26.708,128.012],[26.708,128.028],[26.695,128.026],[26.695,128.010]],
+            // Miyagi & Hamahiga Islands
+            [[26.382,127.978],[26.372,128.002],[26.352,127.992],[26.360,127.968]],
+            // Kerama Islands (Tokashiki & Zamami)
+            [[26.225,127.355],[26.215,127.375],[26.165,127.365],[26.172,127.345]],
+            [[26.245,127.295],[26.238,127.322],[26.218,127.312],[26.225,127.288]]
+          ],
+          roads: [
+            // Route 58 & Okinawa Expressway (Naha -> Chatan -> Manzamo -> Nago -> Churaumi -> Hedo)
+            [[26.205,127.652],[26.218,127.685],[26.318,127.758],[26.435,127.785],[26.502,127.855],[26.588,127.982],[26.655,127.905],[26.692,127.880]],
+            [[26.218,127.705],[26.345,127.815],[26.455,127.885],[26.585,127.982],[26.715,128.135],[26.862,128.260]]
+          ],
+          railways: [],
+          labels: [
+            { lat: 26.215, lng: 127.685, text: '那霸 NAHA' },
+            { lat: 26.316, lng: 127.765, text: '北谷 · 美國村' },
+            { lat: 26.508, lng: 127.850, text: '萬座毛 MANZAMO' },
+            { lat: 26.592, lng: 127.985, text: '名護 NAGO' },
+            { lat: 26.702, lng: 127.882, text: '本部 · 美麗海水族館' },
+            { lat: 26.875, lng: 128.265, text: '邊戶岬 CAPE HEDO' },
+            { lat: 26.560, lng: 127.700, text: 'EAST CHINA SEA · 沖繩海', water: true }
+          ]
+        },
+
+        europe: {
+          polygons: [
+            // Western, Central & Southern Europe Mainland (Iberia -> France -> Benelux -> Germany/Denmark -> Poland/Balkans -> Greece -> Italy Peninsula -> Côte d'Azur)
+            [
+              [36.0,-5.6],[37.0,-8.9],[38.7,-9.4],[41.2,-8.7],[43.0,-9.2],[43.4,-8.2],
+              [43.3,-1.8],[44.8,-1.2],[46.2,-1.2],[47.3,-2.5],[48.4,-4.7],[48.7,-1.6],
+              [49.4,0.1],[50.9,1.6],[51.4,3.4],[52.4,4.5],[53.4,6.2],[53.9,8.7],
+              [54.8,8.4],[57.5,10.5],[54.5,10.9],[54.1,12.1],[53.9,14.2],[54.5,18.6],
+              [50.0,22.0],[44.2,22.0],[40.5,22.8],[38.0,23.7],[36.8,21.7],[39.6,20.0],
+              [42.5,18.1],[45.5,13.8],[45.4,12.3],[44.4,12.3],[43.6,13.5],[41.9,16.1],
+              [40.1,18.5],[39.8,18.3],[40.4,17.2],[39.0,17.1],[38.0,15.6],[39.9,15.7],
+              [40.8,14.2],[41.8,12.2],[43.5,10.3],[44.4,8.9],[43.8,7.4],[43.3,5.4],
+              [43.0,3.1],[41.4,2.2],[39.5,-0.3],[37.6,-1.0],[36.7,-4.4]
+            ],
+            // Great Britain
+            [
+              [50.1,-5.5],[50.7,-3.5],[50.8,0.2],[51.4,1.4],[52.7,1.7],[53.6,0.1],
+              [55.0,-1.4],[56.0,-3.1],[57.6,-1.8],[58.6,-3.1],[58.5,-5.0],[56.8,-6.1],
+              [55.3,-4.8],[53.4,-3.1],[53.3,-4.6],[51.7,-5.1],[51.5,-3.2]
+            ],
+            // Ireland
+            [[51.5,-9.8],[52.2,-6.4],[53.3,-6.1],[54.6,-5.9],[55.3,-7.4],[54.3,-9.9],[52.6,-9.9]],
+            // Sicily
+            [[38.2,15.6],[37.5,15.1],[36.7,15.1],[37.2,13.5],[38.1,12.5],[38.2,13.4]],
+            // Sardinia
+            [[41.2,9.2],[40.5,9.8],[39.2,9.6],[39.0,8.4],[40.8,8.2]],
+            // Corsica
+            [[43.0,9.4],[42.2,9.5],[41.4,9.2],[42.2,8.6]]
+          ],
+          roads: [
+            // Romantic Travel Route: London -> Paris -> Switzerland -> Milan -> Venice -> Rome
+            [[51.50,-0.12],[48.86,2.35],[47.37,8.54],[45.46,9.19],[45.44,12.33],[43.77,11.25],[41.90,12.50]],
+            // Paris -> Côte d'Azur -> Barcelona
+            [[48.86,2.35],[45.76,4.83],[43.30,5.37],[41.39,2.17]]
+          ],
+          railways: [],
+          labels: [
+            { lat: 48.86, lng: 2.35, text: '巴黎 PARIS' },
+            { lat: 51.51, lng: -0.13, text: '倫敦 LONDON' },
+            { lat: 45.44, lng: 12.34, text: '威尼斯 VENICE' },
+            { lat: 41.90, lng: 12.50, text: '羅馬 ROME' },
+            { lat: 45.46, lng: 9.19, text: '米蘭 MILAN' },
+            { lat: 47.37, lng: 8.54, text: '蘇黎世 ZURICH' },
+            { lat: 52.37, lng: 4.90, text: '阿姆斯特丹' },
+            { lat: 41.39, lng: 2.17, text: '巴塞隆拿' },
+            { lat: 40.50, lng: 6.20, text: 'MEDITERRANEAN SEA · 地中海', water: true }
+          ]
+        }
+      };
+
+      // Demo Sample Memories across 3 Regions with real GPS coordinates
+      const INITIAL_PINS = [
+        {
+          id: 'hk-starferry',
+          region: 'hk',
+          month: 1,
+          label: 'Month 1',
+          date: 'Day 1 · 示範日期',
+          title: '尖沙咀天星碼頭上層木長椅',
+          lat: 22.2938,
+          lng: 114.1688,
+          scene: 'harbour',
+          isSample: true,
+          type: 'memory',
+          story: '嗰晚海風吹到頭髮亂晒，我哋特登揀咗船尾最靠邊嗰張木凳坐。過海其實得幾分鐘，但你突然伸手幫我擋風嗰一下，我心入面偷偷希望架船可以開慢啲。'
+        },
+        {
+          id: 'hk-sheungwan',
+          region: 'hk',
+          month: 2,
+          label: 'Month 2',
+          date: '第 2 個月 · 示範日期',
+          title: '上環太平山街石級街角',
+          lat: 22.2846,
+          lng: 114.1486,
+          scene: 'cafe',
+          isSample: true,
+          type: 'memory',
+          story: '星期六下晝搵咗間細細間嘅街角啡店，坐喺室外石級邊飲 Dirty。你講起細個嘅傻事笑到停唔到，嗰一刻我覺得同你傾計永遠都唔會悶。'
+        },
+        {
+          id: 'hk-kennedytown',
+          region: 'hk',
+          month: 3,
+          label: 'Month 3',
+          date: '第 3 個月 · 示範日期',
+          title: '堅尼地城卑路乍灣海濱欄杆',
+          lat: 22.2848,
+          lng: 114.1282,
+          scene: 'sunset',
+          isSample: true,
+          type: 'memory',
+          story: '追住鹹蛋黃日落跑到海傍，剛好趕得切睇見成個海面變成粉橙色。你幫我影咗張背影相，雖然逆光睇唔清表情，但係我最鍾意嘅一張相。'
+        },
+        {
+          id: 'ok-aquarium',
+          region: 'okinawa',
+          month: 4,
+          label: 'Month 4',
+          date: '沖繩自駕遊 · 示範日期',
+          title: '美麗海水族館黑潮之海大藍玻璃前',
+          lat: 26.6943,
+          lng: 127.8779,
+          scene: 'river',
+          isSample: true,
+          type: 'memory',
+          story: '企喺好大好大嘅水槽前面，看住巨型鯨鯊喺頭頂慢慢游過。深藍色嘅光打喺你塊面，你突然拖緊我隻手，話下一個半年要一齊去更遠嘅海洋。'
+        },
+        {
+          id: 'ok-manzamo',
+          region: 'okinawa',
+          month: 4,
+          label: 'Month 4',
+          date: '沖繩海之風 · 示範日期',
+          title: '萬座毛斷崖夕陽觀景台',
+          lat: 26.5049,
+          lng: 127.8502,
+          scene: 'sunset',
+          isSample: true,
+          type: 'memory',
+          story: '海風大到吹到兩個人好似癲婆癲佬，但夕陽染紅成個懸崖峭壁嘅畫面真係太震撼。我哋喺度影咗張超好笑嘅搞怪自拍。'
+        },
+        {
+          id: 'eu-paris',
+          region: 'europe',
+          month: 5,
+          label: 'Month 5',
+          date: '歐洲之夏 · 示範日期',
+          title: '巴黎埃菲爾鐵塔戰神廣場草坪',
+          lat: 48.8584,
+          lng: 2.2945,
+          scene: 'street',
+          isSample: true,
+          type: 'memory',
+          story: '買咗袋可頌同起司，學當地人一樣攤喺草地上，等到夜晚十點巴黎鐵塔突然閃起金色嘅鑽石光芒。你喺我耳邊細聲講咗句法文嘅「我愛你」。'
+        },
+        {
+          id: 'eu-venice',
+          region: 'europe',
+          month: 5,
+          label: 'Month 5',
+          date: '威尼斯河畔 · 示範日期',
+          title: '威尼斯大運河貢多拉小船上',
+          lat: 45.4342,
+          lng: 12.3385,
+          scene: 'river',
+          isSample: true,
+          type: 'memory',
+          story: '小船喺窄窄嘅水道入面穿梭，撐船人用意大利文唱住歌。兩岸斑駁嘅古老紅牆退去，我覺得自己好似走進咗一張復古嘅明信片入面。'
+        },
+        {
+          id: 'hk-westkowloon',
+          region: 'hk',
+          month: 6,
+          label: 'Month 6',
+          date: '拍拖滿 6 個月 · 示範日期',
+          title: '西九文化區海邊草地',
+          lat: 22.3013,
+          lng: 114.1567,
+          scene: 'harbour',
+          isSample: true,
+          type: 'memory',
+          story: '不知不覺一齊行過咗 180 幾個日頭。對岸維港燈飾閃閃下，多謝你呢半年入面每一次遷就同溫柔。呢張地圖仲有好多空白位，留返下個半年同你慢慢釘滿佢！'
+        }
+      ];
+
+      let pins = INITIAL_PINS.map(p => ({ ...p }));
+      let readIds = new Set();
+      let activePinId = null;
+      let activeRegion = 'hk';
+      let isAddingPin = false;
+      let pendingCoords = null;
+      let selectedPinType = 'memory';
+      let uploadedDataUrl = null;
+
+      // Custom Map Background Overlays per region { hk: dataUrl, okinawa: dataUrl, europe: dataUrl }
+      const customRegionImages = {};
+      let mapTintEnabled = true;
+
+      let map = null;
+      let baseCartoLayer = null;
+      let imageOverlayLayer = null;
+      let pinLayerGroup = null;
+
+      function getThemeColors() {
+        const cs = getComputedStyle(document.body);
+        return {
+          land: cs.getPropertyValue('--map-land').trim() || '#fbf2f4',
+          stroke: cs.getPropertyValue('--map-land-stroke').trim() || '#c48b99',
+          road: cs.getPropertyValue('--map-road').trim() || 'rgba(145,88,103,0.28)',
+          railway: cs.getPropertyValue('--map-railway').trim() || 'rgba(92,48,60,0.38)'
+        };
+      }
+
+      function renderPolaroidSVG(scene, type) {
+        if (type === 'wish') {
+          return `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#wg)"/>
+            <circle cx="245" cy="52" r="22" fill="#fde68a" opacity="0.9"/>
+            <circle cx="80" cy="48" r="2" fill="#fff"/>
+            <path d="M0 155 Q85 130 165 152 T320 142 L320 200 L0 200 Z" fill="#0f172a" opacity="0.7"/>
+            <text x="160" y="112" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700" letter-spacing="2">NEXT 6 MONTHS WISH</text>
+          </svg>`;
+        }
+
+        const palettes = {
+          harbour: ['#2c3e50', '#e08e79', '#f1d4af', '#1b2631'],
+          sunset:  ['#4a2545', '#d96b43', '#f6c667', '#261728'],
+          cafe:    ['#5c4738', '#c89f81', '#efe5dc', '#382b22'],
+          street:  ['#333942', '#d47a87', '#f4dce0', '#1f242b'],
+          river:   ['#2d4a43', '#76a59a', '#dcebe7', '#1c302b'],
+          night:   ['#161b28', '#52658f', '#f5c469', '#0d1018']
+        };
+        const [skyTop, skyMid, sun, ground] = palettes[scene] || palettes.harbour;
+
+        return `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sg-${scene}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${skyTop}"/>
+              <stop offset="68%" stop-color="${skyMid}"/>
+              <stop offset="100%" stop-color="${sun}"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="200" fill="url(#sg-${scene})"/>
+          <circle cx="232" cy="68" r="24" fill="${sun}" opacity="0.88"/>
+          <rect x="56" y="80" width="28" height="74" fill="${ground}" opacity="0.82"/>
+          <rect x="214" y="74" width="30" height="80" fill="${ground}" opacity="0.85"/>
+          <rect x="0" y="148" width="320" height="52" fill="${ground}"/>
+        </svg>`;
+      }
+
+      function updateProgressUI() {
+        document.getElementById('progressText').textContent = `已探索 ${readIds.size} / ${pins.length}`;
+      }
+
+      function updateStatusBar() {
+        if (!map) return;
+        const c = map.getCenter();
+        const z = map.getZoom();
+        const regConf = REGIONS[activeRegion];
+        const bgMode = customRegionImages[activeRegion] ? '自訂地圖圖片' : '精準座標地圖';
+        document.getElementById('coordStatusLabel').textContent =
+          `${regConf.name} (${bgMode}) · ${c.lat.toFixed(4)}°N, ${c.lng.toFixed(4)}°E (Zoom ${z})`;
+      }
+
+      function updateCustomImageButtons() {
+        const hasCustom = Boolean(customRegionImages[activeRegion]);
+        document.getElementById('resetMapImgBtn').style.display = hasCustom ? 'inline-flex' : 'none';
+        document.getElementById('toggleTintBtn').style.display = hasCustom ? 'inline-flex' : 'none';
+      }
+
+      function initMap() {
+        if (typeof L === 'undefined') {
+          initOfflineCanvasFallback();
+          return;
+        }
+
+        const hkConf = REGIONS.hk;
+        map = L.map('leaflet-stage', {
+          center: hkConf.center,
+          zoom: hkConf.zoom,
+          minZoom: hkConf.minZoom,
+          maxZoom: hkConf.maxZoom,
+          zoomControl: false,
+          attributionControl: false
+        });
+
+        baseCartoLayer = L.layerGroup().addTo(map);
+        pinLayerGroup = L.layerGroup().addTo(map);
+
+        map.on('moveend zoomend', () => {
+          updateStatusBar();
+          renderPins();
+        });
+
+        map.on('click', (ev) => {
+          if (isAddingPin) {
+            openAddModal(ev.latlng.lat, ev.latlng.lng, activeRegion);
+          } else if (window.innerWidth < 768) {
+            closeDrawer();
+          }
+        });
+
+        renderRegionBaseMap();
+        renderPins();
+        updateStatusBar();
+      }
+
+      // Render accurate geographic coastlines, islands, roads, labels OR user-uploaded screenshot
+      function renderRegionBaseMap() {
+        if (!map || !baseCartoLayer) return;
+        baseCartoLayer.clearLayers();
+        if (imageOverlayLayer) {
+          map.removeLayer(imageOverlayLayer);
+          imageOverlayLayer = null;
+        }
+
+        updateCustomImageButtons();
+        const regConf = REGIONS[activeRegion];
+
+        // If user uploaded a custom map screenshot for this region, display it cleanly over region bounds
+        if (customRegionImages[activeRegion]) {
+          imageOverlayLayer = L.imageOverlay(customRegionImages[activeRegion], regConf.bounds, {
+            opacity: 1,
+            interactive: false
+          }).addTo(map);
+          return;
+        }
+
+        const colors = getThemeColors();
+        const geo = CARTO_DATA[activeRegion];
+        if (!geo) return;
+
+        // Subtle Lat/Lng Coordinate Graticule Grid
+        const [[minLat, minLng], [maxLat, maxLng]] = regConf.bounds;
+        const step = activeRegion === 'europe' ? 5.0 : (activeRegion === 'okinawa' ? 0.2 : 0.05);
+        for (let lat = Math.floor(minLat / step) * step; lat <= maxLat; lat += step) {
+          L.polyline([[lat, minLng - 2], [lat, maxLng + 2]], {
+            color: colors.stroke,
+            weight: 0.6,
+            opacity: 0.22,
+            dashArray: '4 6',
+            interactive: false
+          }).addTo(baseCartoLayer);
+        }
+        for (let lng = Math.floor(minLng / step) * step; lng <= maxLng; lng += step) {
+          L.polyline([[minLat - 2, lng], [maxLat + 2, lng]], {
+            color: colors.stroke,
+            weight: 0.6,
+            opacity: 0.22,
+            dashArray: '4 6',
+            interactive: false
+          }).addTo(baseCartoLayer);
+        }
+
+        // Landmass & Island Polygons
+        geo.polygons.forEach(ring => {
+          L.polygon(ring, {
+            color: colors.stroke,
+            weight: 1.5,
+            fillColor: colors.land,
+            fillOpacity: 1,
+            smoothFactor: 0.8,
+            interactive: false
+          }).addTo(baseCartoLayer);
+        });
+
+        // Arterial Roads & Travel Corridors
+        geo.roads.forEach(line => {
+          L.polyline(line, {
+            color: colors.road,
+            weight: activeRegion === 'europe' ? 2.2 : 2.6,
+            dashArray: activeRegion === 'europe' ? '5 5' : null,
+            interactive: false
+          }).addTo(baseCartoLayer);
+        });
+
+        // Harbour Crossings / Tunnels
+        geo.railways.forEach(line => {
+          L.polyline(line, {
+            color: colors.railway,
+            weight: 2.0,
+            dashArray: '3 4',
+            interactive: false
+          }).addTo(baseCartoLayer);
+        });
+
+        // Place & Harbour Labels
+        geo.labels.forEach(lbl => {
+          const icon = L.divIcon({
+            className: 'carto-label-icon',
+            html: `<span class="carto-label ${lbl.water ? 'is-water' : ''}">${lbl.text}</span>`,
+            iconSize: [0, 0]
+          });
+          L.marker([lbl.lat, lbl.lng], { icon, interactive: false }).addTo(baseCartoLayer);
+        });
+      }
+
+      function renderPins() {
+        if (!map || !pinLayerGroup) return;
+        pinLayerGroup.clearLayers();
+
+        const regPins = pins.filter(p => p.region === activeRegion);
+        const zoom = map.getZoom();
+
+        // Cluster only when zoomed far out in HK
+        const shouldCluster = activeRegion === 'hk' && zoom <= 11;
+        const items = [];
+
+        if (!shouldCluster) {
+          regPins.forEach(p => items.push({ single: true, pin: p }));
+        } else {
+          const used = new Set();
+          for (let i = 0; i < regPins.length; i++) {
+            if (used.has(i)) continue;
+            const grp = [regPins[i]];
+            used.add(i);
+            for (let j = i + 1; j < regPins.length; j++) {
+              if (used.has(j)) continue;
+              const dist = Math.hypot(regPins[i].lat - regPins[j].lat, regPins[i].lng - regPins[j].lng);
+              if (dist < 0.016) {
+                grp.push(regPins[j]);
+                used.add(j);
+              }
+            }
+            if (grp.length === 1) {
+              items.push({ single: true, pin: grp[0] });
+            } else {
+              const avgLat = grp.reduce((s, x) => s + x.lat, 0) / grp.length;
+              const avgLng = grp.reduce((s, x) => s + x.lng, 0) / grp.length;
+              items.push({ single: false, pins: grp, lat: avgLat, lng: avgLng });
+            }
+          }
+        }
+
+        items.forEach(item => {
+          if (item.single) {
+            const p = item.pin;
+            const isRead = readIds.has(p.id);
+            const isActive = activePinId === p.id;
+            const isWish = p.type === 'wish';
+            const symbol = isWish ? '✦' : (isRead ? '♥' : '•');
+            const cls = [
+              'qtm-pin',
+              isRead ? 'is-read' : '',
+              isActive ? 'is-active' : '',
+              isWish ? 'is-wish' : ''
+            ].filter(Boolean).join(' ');
+
+            const icon = L.divIcon({
+              className: 'qtm-pin-wrapper',
+              html: `<div class="${cls}" title="${escapeHtml(p.title)}">
+                <span class="qtm-pin-pulse"></span>
+                <span class="qtm-pin-core"><span class="qtm-pin-icon">${symbol}</span></span>
+              </div>`,
+              iconSize: [30, 30],
+              iconAnchor: [15, 28]
+            });
+
+            const marker = L.marker([p.lat, p.lng], { icon });
+            marker.on('click', (ev) => {
+              L.DomEvent.stopPropagation(ev);
+              if (isAddingPin) {
+                openAddModal(ev.latlng.lat, ev.latlng.lng, activeRegion);
+                return;
+              }
+              selectPin(p.id, true);
+            });
+            marker.addTo(pinLayerGroup);
+          } else {
+            const icon = L.divIcon({
+              className: 'qtm-pin-wrapper',
+              html: `<div class="qtm-cluster" title="點擊放大查看 ${item.pins.length} 個座標">${item.pins.length}</div>`,
+              iconSize: [36, 36],
+              iconAnchor: [18, 18]
+            });
+            const cm = L.marker([item.lat, item.lng], { icon });
+            cm.on('click', (ev) => {
+              L.DomEvent.stopPropagation(ev);
+              map.flyTo([item.lat, item.lng], 13, { duration: 0.85 });
+            });
+            cm.addTo(pinLayerGroup);
+          }
+        });
+      }
+
+      function switchRegion(reg, skipViewReset) {
+        if (!REGIONS[reg]) return;
+        const changed = activeRegion !== reg;
+        activeRegion = reg;
+
+        document.querySelectorAll('.region-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.region === reg);
+        });
+
+        if (map) {
+          const conf = REGIONS[reg];
+          map.setMinZoom(conf.minZoom);
+          map.setMaxZoom(conf.maxZoom);
+          renderRegionBaseMap();
+          if (changed && !skipViewReset) {
+            map.setView(conf.center, conf.zoom, { animate: false });
+          }
+          renderPins();
+          updateStatusBar();
+        }
+      }
+
+      function selectPin(pinId, fly) {
+        const pin = pins.find(p => p.id === pinId);
+        if (!pin) return;
+
+        if (pin.region !== activeRegion) {
+          switchRegion(pin.region, true);
+        }
+
+        activePinId = pin.id;
+        readIds.add(pin.id);
+        updateProgressUI();
+
+        if (map && fly) {
+          const conf = REGIONS[pin.region];
+          const targetZoom = Math.max(map.getZoom(), conf.flyZoom);
+          map.flyTo([pin.lat, pin.lng], targetZoom, { duration: 0.95 });
+        }
+
+        document.querySelectorAll('.month-chip').forEach(btn => {
+          btn.classList.toggle('is-active', Number(btn.dataset.month) === pin.month);
+        });
+
+        const monthTag = document.getElementById('drawerMonthTag');
+        monthTag.textContent = pin.label;
+        monthTag.classList.toggle('is-wish', pin.type === 'wish');
+
+        document.getElementById('drawerDateTag').textContent = pin.date;
+        document.getElementById('drawerTitle').textContent = pin.title;
+        document.getElementById('drawerCoords').textContent =
+          `${pin.lat.toFixed(4)}°N, ${pin.lng.toFixed(4)}°E`;
+        document.getElementById('drawerStory').textContent = pin.story;
+
+        const visualContainer = document.getElementById('drawerVisual');
+        if (pin.photoUrl) {
+          visualContainer.innerHTML = `<img src="${pin.photoUrl}" alt="${escapeHtml(pin.title)}">`;
+        } else {
+          visualContainer.innerHTML = renderPolaroidSVG(pin.scene, pin.type);
+        }
+
+        document.getElementById('drawerSampleBadge').style.display = pin.isSample ? 'block' : 'none';
+        document.getElementById('storyDrawer').classList.add('is-open');
+        renderPins();
+      }
+
+      function closeDrawer() {
+        document.getElementById('storyDrawer').classList.remove('is-open');
+        activePinId = null;
+        renderPins();
+      }
+
+      function stepPin(delta) {
+        if (!pins.length) return;
+        const idx = pins.findIndex(p => p.id === activePinId);
+        const nextIdx = idx === -1 ? 0 : (idx + delta + pins.length) % pins.length;
+        selectPin(pins[nextIdx].id, true);
+      }
+
+      function setAddPinMode(active) {
+        isAddingPin = active;
+        document.body.classList.toggle('adding-pin', active);
+        const btn = document.getElementById('toggleAddPinBtn');
+        btn.textContent = active ? '點擊地圖選位...' : '＋ 輪到你落 Pin';
+        if (active) closeDrawer();
+      }
+
+      function openAddModal(lat, lng, reg) {
+        pendingCoords = { lat, lng, reg: reg || activeRegion };
+        setAddPinMode(false);
+        document.getElementById('pinRegionSelect').value = pendingCoords.reg;
+        document.getElementById('selectedCoordsDisplay').textContent =
+          `已選座標：${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
+        document.getElementById('formErrorMsg').style.display = 'none';
+        document.getElementById('addPinModal').classList.add('is-open');
+        setTimeout(() => document.getElementById('pinPlaceInput').focus(), 60);
+      }
+
+      function closeAddModal() {
+        document.getElementById('addPinModal').classList.remove('is-open');
+        pendingCoords = null;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      // Offline Canvas Fallback if Leaflet CDN cannot load
+      function initOfflineCanvasFallback() {
+        document.getElementById('leaflet-stage').style.display = 'none';
+        const canvas = document.getElementById('offline-canvas');
+        canvas.style.display = 'block';
+        const draw = () => {
+          const w = canvas.width = window.innerWidth;
+          const h = canvas.height = window.innerHeight;
+          const ctx = canvas.getContext('2d');
+          const colors = getThemeColors();
+          const [[minLat, minLng], [maxLat, maxLng]] = REGIONS[activeRegion].bounds;
+          const proj = (lat, lng) => [
+            ((lng - minLng) / (maxLng - minLng)) * w,
+            (1 - (lat - minLat) / (maxLat - minLat)) * h
+          ];
+          ctx.clearRect(0, 0, w, h);
+          CARTO_DATA[activeRegion].polygons.forEach(ring => {
+            ctx.beginPath();
+            ring.forEach(([lat, lng], idx) => {
+              const [x, y] = proj(lat, lng);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.fillStyle = colors.land;
+            ctx.fill();
+            ctx.strokeStyle = colors.stroke;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+        };
+        window.addEventListener('resize', draw);
+        draw();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('[data-region]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeDrawer();
+          switchRegion(btn.dataset.region, false);
+        });
+      });
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const theme = btn.dataset.setTheme;
+          document.body.setAttribute('data-theme', theme);
+          document.querySelectorAll('[data-set-theme]').forEach(b => {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          setTimeout(renderRegionBaseMap, 20);
+        });
+      });
+
+      // Custom Map Background Image Uploader
+      document.getElementById('uploadMapImgBtn').addEventListener('click', () => {
+        document.getElementById('customMapFileInput').click();
+      });
+
+      document.getElementById('customMapFileInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            customRegionImages[activeRegion] = reader.result;
+            const conf = REGIONS[activeRegion];
+            if (map) map.fitBounds(conf.bounds, { animate: false });
+            renderRegionBaseMap();
+            updateStatusBar();
+          }
+        };
+        reader.readAsDataURL(file);
+        ev.target.value = '';
+      });
+
+      document.getElementById('toggleTintBtn').addEventListener('click', () => {
+        mapTintEnabled = !mapTintEnabled;
+        document.body.classList.toggle('tint-custom-map', mapTintEnabled);
+        document.getElementById('toggleTintBtn').textContent = mapTintEnabled ? '濾鏡：開' : '濾鏡：原色';
+      });
+
+      document.getElementById('resetMapImgBtn').addEventListener('click', () => {
+        delete customRegionImages[activeRegion];
+        renderRegionBaseMap();
+        updateStatusBar();
+      });
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => {
+        if (map) map.zoomIn();
+      });
+
+      document.getElementById('zoomOutBtn').addEventListener('click', () => {
+        if (map) map.zoomOut();
+      });
+
+      document.getElementById('toggleAddPinBtn').addEventListener('click', () => setAddPinMode(!isAddingPin));
+      document.getElementById('cancelAddPinBtn').addEventListener('click', () => setAddPinMode(false));
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('prevPinBtn').addEventListener('click', () => stepPin(-1));
+      document.getElementById('nextPinBtn').addEventListener('click', () => stepPin(1));
+      document.getElementById('timelineFlyNextBtn').addEventListener('click', () => stepPin(1));
+
+      document.getElementById('monthTrack').addEventListener('click', (ev) => {
+        const chip = ev.target.closest('.month-chip');
+        if (!chip) return;
+        const m = Number(chip.dataset.month);
+        document.querySelectorAll('.month-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+
+        if (m === 0) {
+          closeDrawer();
+          if (map) {
+            const conf = REGIONS[activeRegion];
+            map.flyTo(conf.center, conf.zoom, { duration: 0.9 });
+          }
+          return;
+        }
+        const match = pins.find(p => p.month === m);
+        if (match) selectPin(match.id, true);
+      });
+
+      document.querySelectorAll('[data-pin-type]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPinType = btn.dataset.pinType;
+          document.querySelectorAll('[data-pin-type]').forEach(b => {
+            b.classList.toggle('is-selected', b === btn);
+          });
+        });
+      });
+
+      document.getElementById('pinPhotoInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) {
+          uploadedDataUrl = null;
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          uploadedDataUrl = typeof reader.result === 'string' ? reader.result : null;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('cancelModalBtn').addEventListener('click', closeAddModal);
+      document.getElementById('addPinModal').addEventListener('click', (e) => {
+        if (e.target.id === 'addPinModal') closeAddModal();
+      });
+
+      document.getElementById('addPinForm').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const title = document.getElementById('pinPlaceInput').value.trim();
+        const dateVal = document.getElementById('pinDateInput').value.trim();
+        const story = document.getElementById('pinStoryInput').value.trim();
+        const reg = document.getElementById('pinRegionSelect').value;
+
+        if (!title || !story) {
+          document.getElementById('formErrorMsg').style.display = 'block';
+          return;
+        }
+
+        const conf = REGIONS[reg] || REGIONS.hk;
+        const lat = pendingCoords && pendingCoords.reg === reg ? pendingCoords.lat : conf.center[0];
+        const lng = pendingCoords && pendingCoords.reg === reg ? pendingCoords.lng : conf.center[1];
+
+        const isWish = selectedPinType === 'wish';
+        const newPin = {
+          id: 'custom-' + Date.now(),
+          region: reg,
+          month: 6,
+          label: isWish ? '許願座標' : '專屬釘選',
+          date: dateVal || (isWish ? '下個半年願望' : '剛剛釘選'),
+          title,
+          lat,
+          lng,
+          scene: 'night',
+          photoUrl: uploadedDataUrl,
+          isSample: false,
+          type: selectedPinType,
+          story
+        };
+
+        pins.push(newPin);
+        document.getElementById('addPinForm').reset();
+        uploadedDataUrl = null;
+        closeAddModal();
+        updateProgressUI();
+        selectPin(newPin.id, true);
+      });
+
+      // Boot
+      updateProgressUI();
+      initMap();
+    })();
+  </script>
+
+  <!-- =========================================================
+       Interactive "Throw Pokéball to Catch Boyfriend" Mini-Game
+       ========================================================= -->
+  <section class="poke-overlay" id="pokeGameOverlay" role="dialog" aria-modal="true" aria-labelledby="pokeGameTitle">
+    <div class="poke-console">
+      <!-- Console Top Bar -->
+      <div class="poke-topbar">
+        <div class="poke-topbar-left">
+          <span class="poke-led" id="pokeStatusLed"></span>
+          <span id="pokeGameTitle">6 個月紀念戰 · 捉住男朋友 DEMO</span>
+        </div>
+        <div class="poke-top-actions">
+          <button type="button" class="poke-mini-btn" id="toggleCustomizeBfBtn">📷 換相/改名</button>
+          <button type="button" class="poke-mini-btn" id="togglePokeSoundBtn" aria-pressed="true">🔊 音效</button>
+          <button type="button" class="poke-mini-btn" id="skipToMapBtn">地圖 →</button>
+        </div>
+      </div>
+
+      <!-- Optional Boyfriend Name & Photo Customizer -->
+      <div class="poke-custom-bar" id="pokeCustomBar">
+        <input type="text" class="poke-custom-input" id="bfNameInput" maxlength="16" placeholder="輸入男朋友暱稱（預設：男朋友）">
+        <input type="file" id="bfPhotoInput" accept="image/*" hidden>
+        <button type="button" class="btn btn-secondary" id="uploadBfPhotoBtn" style="padding:5px 10px;font-size:12px;color:#0f172a;border-color:#94a3b8;">揀佢張相</button>
+        <button type="button" class="btn btn-secondary" id="resetBfAvatarBtn" style="padding:5px 10px;font-size:12px;color:#64748b;border-color:#cbd5e1;display:none;">用插畫</button>
+      </div>
+
+      <!-- Battle Arena -->
+      <div class="poke-arena" id="pokeArena">
+        <div class="poke-flash" id="pokeFlash"></div>
+        <div class="poke-cloud poke-cloud-1"></div>
+        <div class="poke-cloud poke-cloud-2"></div>
+
+        <!-- Enemy / Boyfriend Status HUD -->
+        <div class="enemy-hud">
+          <div class="hud-row">
+            <span class="hud-name" id="hudBfName">野生嘅 男朋友 ♂</span>
+            <span class="hud-lv">Lv.180</span>
+          </div>
+          <div class="hud-bar-wrap">
+            <span class="hud-bar-tag">心動值</span>
+            <div class="hud-bar-track">
+              <div class="hud-bar-fill" id="affectionBarFill"></div>
+            </div>
+          </div>
+          <div class="hud-sub">
+            <span id="hudStatusText">狀態：野生出沒中</span>
+            <span id="hudCatchRate">收服率 65%</span>
+          </div>
+        </div>
+
+        <!-- Grass Patch -->
+        <div class="enemy-platform"></div>
+
+        <!-- Target Boyfriend Character / Uploaded Photo -->
+        <div class="bf-target" id="bfTarget">
+          <div class="bf-emote" id="bfEmote">♥</div>
+          <img class="bf-photo-avatar" id="bfPhotoAvatar" alt="男朋友頭像">
+          <!-- Custom Cute Vector Boyfriend Holding Flowers & Milk Tea -->
+          <svg class="bf-default-svg" viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Soft Shadow -->
+            <ellipse cx="60" cy="122" rx="34" ry="7" fill="rgba(0,0,0,0.18)"/>
+            <!-- Hoodie Body -->
+            <path d="M34 78 Q60 68 86 78 L92 116 Q60 122 28 116 Z" fill="#3b82f6" stroke="#1e293b" stroke-width="3"/>
+            <path d="M50 78 L60 92 L70 78" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+            <!-- Cute Bouquet in Right Hand -->
+            <g transform="translate(80, 74) rotate(14)">
+              <path d="M4 18 L12 34 L20 18 Z" fill="#fbcfe8" stroke="#1e293b" stroke-width="2.2"/>
+              <circle cx="8" cy="14" r="6" fill="#f43f5e" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="16" cy="13" r="6" fill="#fb7185" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="12" cy="8" r="6" fill="#fda4af" stroke="#1e293b" stroke-width="2"/>
+            </g>
+            <!-- Head -->
+            <circle cx="60" cy="48" r="27" fill="#ffe4d6" stroke="#1e293b" stroke-width="3"/>
+            <!-- Hair -->
+            <path d="M31 45 Q32 18 60 18 Q88 18 89 45 Q81 33 70 35 Q60 28 49 35 Q39 33 31 45 Z" fill="#1e293b"/>
+            <!-- Eyes & Shy Blush -->
+            <circle cx="49" cy="49" r="3.3" fill="#1e293b"/>
+            <circle cx="71" cy="49" r="3.3" fill="#1e293b"/>
+            <circle cx="50.2" cy="47.8" r="1.1" fill="#ffffff"/>
+            <circle cx="72.2" cy="47.8" r="1.1" fill="#ffffff"/>
+            <ellipse cx="43" cy="56" rx="5.5" ry="3" fill="#fb7185" opacity="0.55"/>
+            <ellipse cx="77" cy="56" rx="5.5" ry="3" fill="#fb7185" opacity="0.55"/>
+            <!-- Happy Smile -->
+            <path d="M54 57 Q60 63 66 57" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Particle Burst Anchor -->
+        <div class="burst-container" id="burstContainer"></div>
+
+        <!-- Ball Style Picker -->
+        <div class="ball-picker" role="group" aria-label="選擇精靈球款式">
+          <button type="button" class="ball-type-btn is-active" data-ball-style="classic">🔴 紅白球</button>
+          <button type="button" class="ball-type-btn" data-ball-style="love">💗 愛心球</button>
+        </div>
+
+        <div class="swipe-hint-pill" id="swipeHintPill">👆 向上滑動精靈球 或 撳下方掣掟出！</div>
+
+        <!-- Interactive Pokéball -->
+        <div class="pokeball-stage-wrap is-ready" id="pokeballStageWrap" title="向上滑動或點擊掟出精靈球">
+          <div class="pokeball-svg-wrap" id="pokeballSvgWrap">
+            <svg viewBox="0 0 80 80" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="ballShine" cx="32%" cy="28%" r="65%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.55)"/>
+                  <stop offset="55%" stop-color="rgba(255,255,255,0)"/>
+                </radialGradient>
+              </defs>
+              <!-- Bottom White Half -->
+              <circle cx="40" cy="40" r="35" fill="#f8fafc" stroke="#1e2229" stroke-width="4.5"/>
+              <!-- Top Colored Half -->
+              <path id="ballTopCap" d="M5 40 A35 35 0 0 1 75 40 Z" fill="#ef4444" stroke="#1e2229" stroke-width="4.5"/>
+              <!-- Optional Love Ball Heart Crest -->
+              <path id="ballLoveCrest" d="M40 27 C36 21, 28 23, 28 29 C28 34, 40 39, 40 39 C40 39, 52 34, 52 29 C52 23, 44 21, 40 27 Z" fill="#fbcfe8" opacity="0"/>
+              <!-- Center Seam -->
+              <line x1="5" y1="40" x2="75" y2="40" stroke="#1e2229" stroke-width="5.5"/>
+              <!-- Center Button -->
+              <circle cx="40" cy="40" r="11.5" fill="#f8fafc" stroke="#1e2229" stroke-width="4.5"/>
+              <circle class="pokeball-center-dot" cx="40" cy="40" r="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+              <!-- Specular Highlight -->
+              <circle cx="40" cy="40" r="33" fill="url(#ballShine)" pointer-events="none"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Command & Dialogue Deck -->
+      <div class="poke-deck" id="pokeCommandDeck">
+        <div class="poke-dialog-box" id="pokeDialogText" aria-live="polite">
+          啊！野生嘅「男朋友」(Lv.180) 突然出現！快啲掟出 Pokéball 收服佢啦！
+        </div>
+
+        <div class="poke-actions-grid" id="pokeActionsGrid">
+          <button type="button" class="poke-cmd-btn is-throw" id="cmdThrowBtn">🔴 掟出 Pokéball！</button>
+          <button type="button" class="poke-cmd-btn" id="cmdFlirtBtn">💕 撒嬌心心</button>
+          <button type="button" class="poke-cmd-btn" id="cmdSnackBtn">🍓 投餵美食</button>
+          <button type="button" class="poke-cmd-btn" id="cmdRunBtn">🏃 逃跑</button>
+        </div>
+      </div>
+
+      <!-- Caught! Pokédex 6-Month Summary Card -->
+      <div class="pokedex-card" id="pokedexCard">
+        <div class="pokedex-banner">
+          <span>✨ GOTCHA! 圖鑑登錄完成</span>
+          <span>NO. 006 · 半年限定</span>
+        </div>
+
+        <div class="pokedex-stats">
+          <div class="pokedex-stat-box">
+            <div class="pokedex-stat-label">收服時長</div>
+            <div class="pokedex-stat-val">6 個月 (180日)</div>
+          </div>
+          <div class="pokedex-stat-box">
+            <div class="pokedex-stat-label">專屬屬性</div>
+            <div class="pokedex-stat-val">溫柔寵溺系 ♥</div>
+          </div>
+          <div class="pokedex-stat-box">
+            <div class="pokedex-stat-label">逃走機率</div>
+            <div class="pokedex-stat-val">0% 走唔甩</div>
+          </div>
+        </div>
+
+        <p class="pokedex-note" id="pokedexNoteText">
+          「多謝你喺 6 個月前闖入我嘅世界，仲乖乖俾我收服！嚟緊下一個半年，我哋繼續一齊去更多地方落 Pin 尋寶啦 ❤️」（DEMO 示範祝賀語）
+        </p>
+
+        <div class="pokedex-cta-row">
+          <button type="button" class="btn btn-secondary" id="replayPokeBtn" style="color:#1e2229;border-color:#cbd5e1;">🔄 再捉多次</button>
+          <button type="button" class="btn btn-primary" id="enterMapFromPokeBtn" style="background:#e11d48;color:#ffffff;">🗺️ 開啟 6 個月回憶地圖 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('pokeGameOverlay');
+      const openBtn = document.getElementById('openPokeGameBtn');
+      const skipBtn = document.getElementById('skipToMapBtn');
+      const enterMapBtn = document.getElementById('enterMapFromPokeBtn');
+      const replayBtn = document.getElementById('replayPokeBtn');
+
+      const bfTarget = document.getElementById('bfTarget');
+      const bfEmote = document.getElementById('bfEmote');
+      const bfPhotoAvatar = document.getElementById('bfPhotoAvatar');
+      const hudBfName = document.getElementById('hudBfName');
+      const affectionBar = document.getElementById('affectionBarFill');
+      const hudStatusText = document.getElementById('hudStatusText');
+      const hudCatchRate = document.getElementById('hudCatchRate');
+
+      const ballStage = document.getElementById('pokeballStageWrap');
+      const ballSvgWrap = document.getElementById('pokeballSvgWrap');
+      const ballTopCap = document.getElementById('ballTopCap');
+      const ballLoveCrest = document.getElementById('ballLoveCrest');
+      const swipeHint = document.getElementById('swipeHintPill');
+      const dialogBox = document.getElementById('pokeDialogText');
+      const actionsGrid = document.getElementById('pokeActionsGrid');
+      const pokedexCard = document.getElementById('pokedexCard');
+      const statusLed = document.getElementById('pokeStatusLed');
+      const burstContainer = document.getElementById('burstContainer');
+      const pokeFlash = document.getElementById('pokeFlash');
+
+      let bfName = '男朋友';
+      let affection = 42;
+      let isBusy = false;
+      let isCaught = false;
+      let soundOn = true;
+      let audioCtx = null;
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach(t => clearTimeout(t));
+        timers = [];
+      }
+
+      function schedule(fn, delay) {
+        const id = setTimeout(fn, delay);
+        timers.push(id);
+        return id;
+      }
+
+      // Clean Synthesized Retro Sound Effects (No External Audio Assets Needed)
+      function playTone(freqs, dur, type) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type || 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * dur);
+            gain.gain.setValueAtTime(0.09, now + idx * dur);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (idx + 1) * dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * dur);
+            osc.stop(now + (idx + 1) * dur + 0.02);
+          });
+        } catch (e) {
+          // Ignore audio errors gracefully
+        }
+      }
+
+      function setDialog(msg) {
+        dialogBox.textContent = msg;
+      }
+
+      function showEmote(text) {
+        bfEmote.textContent = text;
+        bfEmote.classList.add('is-visible');
+        bfTarget.classList.remove('is-reacting');
+        void bfTarget.offsetWidth;
+        bfTarget.classList.add('is-reacting');
+        schedule(() => bfEmote.classList.remove('is-visible'), 1100);
+      }
+
+      function updateHud() {
+        hudBfName.textContent = `野生嘅 ${bfName} ♂`;
+        affectionBar.style.width = `${Math.min(100, affection)}%`;
+        const rate = Math.min(100, 45 + Math.round(affection * 0.55));
+        hudCatchRate.textContent = `收服率 ${rate}%`;
+      }
+
+      function setButtonsDisabled(disabled) {
+        actionsGrid.querySelectorAll('button').forEach(b => {
+          b.disabled = disabled;
+        });
+      }
+
+      function spawnCelebrationParticles() {
+        burstContainer.innerHTML = '';
+        const symbols = ['✦', '💖', '⭐', '💕', '✨', '♥', '🌟', '💗'];
+        symbols.forEach((sym, i) => {
+          const span = document.createElement('span');
+          span.className = 'burst-particle';
+          span.textContent = sym;
+          const angle = (i / symbols.length) * Math.PI * 2;
+          const dist = 46 + (i % 2) * 22;
+          span.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+          span.style.setProperty('--ty', `${Math.sin(angle) * dist - 12}px`);
+          burstContainer.appendChild(span);
+        });
+      }
+
+      function resetEncounter(withFlash) {
+        clearTimers();
+        isBusy = false;
+        isCaught = false;
+        affection = 42;
+        updateHud();
+        hudStatusText.textContent = '狀態：野生出沒中';
+
+        statusLed.classList.remove('is-caught');
+        bfTarget.classList.remove('is-capturing', 'is-reacting');
+        ballStage.className = 'pokeball-stage-wrap is-ready';
+        ballStage.style.transform = '';
+        ballSvgWrap.className = 'pokeball-svg-wrap';
+        burstContainer.innerHTML = '';
+        swipeHint.style.display = 'block';
+        actionsGrid.style.display = 'grid';
+        pokedexCard.classList.remove('is-visible');
+        setButtonsDisabled(false);
+
+        setDialog(`啊！野生嘅「${bfName}」(Lv.180) 出現了！快啲掟出 Pokéball 收服佢啦！`);
+
+        if (withFlash) {
+          pokeFlash.classList.remove('is-flashing');
+          void pokeFlash.offsetWidth;
+          pokeFlash.classList.add('is-flashing');
+        }
+      }
+
+      function triggerThrowSequence() {
+        if (isBusy || isCaught) return;
+        isBusy = true;
+        setButtonsDisabled(true);
+        swipeHint.style.display = 'none';
+        ballStage.style.transform = '';
+
+        // 1. Throw arc
+        playTone([360, 520, 680], 0.06, 'sine');
+        setDialog(`去啦 Pokéball！目標係收服「${bfName}」——！`);
+        ballStage.className = 'pokeball-stage-wrap is-thrown';
+
+        // 2. Hit target & beam capture
+        schedule(() => {
+          playTone([740, 580, 420], 0.07, 'triangle');
+          pokeFlash.classList.remove('is-flashing');
+          void pokeFlash.offsetWidth;
+          pokeFlash.classList.add('is-flashing');
+          bfTarget.classList.add('is-capturing');
+          hudStatusText.textContent = '狀態：收服判定中...';
+          setDialog(`啵！成功將「${bfName}」吸咗入精靈球入面！`);
+        }, 560);
+
+        // 3. Ball lands on grass
+        schedule(() => {
+          ballStage.className = 'pokeball-stage-wrap is-landed';
+        }, 920);
+
+        // 4. Three classic suspenseful shakes
+        const shakes = [
+          { time: 1450, msg: '咕嚕...（精靈球搖咗第 1 下！）' },
+          { time: 2350, msg: '咕嚕... 咕嚕...（搖咗第 2 下！唔好彈出嚟呀！）' },
+          { time: 3250, msg: '咕嚕... 咕嚕... 咕嚕...（最後第 3 下！！）' }
+        ];
+
+        shakes.forEach((s) => {
+          schedule(() => {
+            playTone([280, 330], 0.08, 'sine');
+            setDialog(s.msg);
+            ballSvgWrap.classList.remove('wobble-once');
+            void ballSvgWrap.offsetWidth;
+            ballSvgWrap.classList.add('wobble-once', 'is-blinking');
+            schedule(() => ballSvgWrap.classList.remove('is-blinking'), 420);
+          }, s.time);
+        });
+
+        // 5. Gotcha! Locked & Celebrated
+        schedule(() => {
+          isCaught = true;
+          isBusy = false;
+          playTone([523.25, 659.25, 783.99, 1046.5], 0.11, 'triangle');
+          ballSvgWrap.classList.remove('wobble-once', 'is-blinking');
+          ballSvgWrap.classList.add('is-locked');
+          statusLed.classList.add('is-caught');
+          hudStatusText.textContent = '狀態：已成功收服 ♥';
+          affection = 100;
+          updateHud();
+          spawnCelebrationParticles();
+
+          setDialog(`🎉 Gotcha! 成功收服專屬「${bfName}」滿 6 個月！`);
+          actionsGrid.style.display = 'none';
+          pokedexCard.classList.add('is-visible');
+        }, 4200);
+      }
+
+      // Battle Action Buttons
+      document.getElementById('cmdThrowBtn').addEventListener('click', triggerThrowSequence);
+
+      document.getElementById('cmdFlirtBtn').addEventListener('click', () => {
+        if (isBusy || isCaught) return;
+        affection = Math.min(100, affection + 28);
+        updateHud();
+        hudStatusText.textContent = '狀態：耳仔紅晒 ♥';
+        playTone([587, 784], 0.08, 'sine');
+        showEmote('😳 心動!');
+        setDialog(`你對住「${bfName}」發動撒嬌攻擊！效果拔群，心動值大幅飆升！`);
+      });
+
+      document.getElementById('cmdSnackBtn').addEventListener('click', () => {
+        if (isBusy || isCaught) return;
+        affection = Math.min(100, affection + 24);
+        updateHud();
+        hudStatusText.textContent = '狀態：開心得滯 😋';
+        playTone([440, 660], 0.08, 'sine');
+        showEmote('😋 好味!');
+        setDialog(`投餵咗「${bfName}」最鍾意食嘅嘢！警戒心完全歸零，而家超易捉！`);
+      });
+
+      document.getElementById('cmdRunBtn').addEventListener('click', () => {
+        if (isBusy || isCaught) return;
+        playTone([220, 196], 0.1, 'sawtooth');
+        showEmote('!? 唔准走');
+        setDialog(`逃跑失敗！已經同「${bfName}」一齊 6 個月，今次走唔甩㗎喇 ❤️`);
+      });
+
+      // Ball Style Selector (Classic Poké Ball vs Pink Love Ball)
+      document.querySelectorAll('[data-ball-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-ball-style]').forEach(b => b.classList.toggle('is-active', b === btn));
+          const isLove = btn.dataset.ballStyle === 'love';
+          ballTopCap.setAttribute('fill', isLove ? '#ec4899' : '#ef4444');
+          ballLoveCrest.setAttribute('opacity', isLove ? '1' : '0');
+          playTone([620], 0.05, 'sine');
+        });
+      });
+
+      // Drag / Swipe Upward Gesture on Pokéball (plus Click-to-Throw)
+      let dragStart = null;
+      ballStage.addEventListener('pointerdown', (ev) => {
+        if (isBusy || isCaught) return;
+        dragStart = { x: ev.clientX, y: ev.clientY };
+        ballStage.setPointerCapture(ev.pointerId);
+      });
+
+      ballStage.addEventListener('pointermove', (ev) => {
+        if (!dragStart || isBusy || isCaught) return;
+        const dx = Math.max(-70, Math.min(120, ev.clientX - dragStart.x));
+        const dy = Math.max(-120, Math.min(30, ev.clientY - dragStart.y));
+        ballStage.style.transform = `translate(${dx * 0.45}px, ${dy * 0.45}px)`;
+      });
+
+      ballStage.addEventListener('pointerup', (ev) => {
+        if (!dragStart || isBusy || isCaught) return;
+        const dy = ev.clientY - dragStart.y;
+        const dx = ev.clientX - dragStart.x;
+        dragStart = null;
+        // Upward flick or simple tap throws the ball!
+        if (dy < -24 || Math.hypot(dx, dy) < 12) {
+          triggerThrowSequence();
+        } else {
+          ballStage.style.transform = '';
+        }
+      });
+
+      // Boyfriend Name & Photo Customizer
+      const customBar = document.getElementById('pokeCustomBar');
+      document.getElementById('toggleCustomizeBfBtn').addEventListener('click', () => {
+        customBar.classList.toggle('is-open');
+      });
+
+      document.getElementById('bfNameInput').addEventListener('input', (ev) => {
+        bfName = ev.target.value.trim() || '男朋友';
+        updateHud();
+        if (!isCaught && !isBusy) {
+          setDialog(`啊！野生嘅「${bfName}」(Lv.180) 出現了！快啲掟出 Pokéball 收服佢啦！`);
+        }
+      });
+
+      document.getElementById('uploadBfPhotoBtn').addEventListener('click', () => {
+        document.getElementById('bfPhotoInput').click();
+      });
+
+      document.getElementById('bfPhotoInput').addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            bfPhotoAvatar.src = reader.result;
+            bfTarget.classList.add('has-photo');
+            document.getElementById('resetBfAvatarBtn').style.display = 'inline-flex';
+            showEmote('✨ 登場!');
+          }
+        };
+        reader.readAsDataURL(file);
+        ev.target.value = '';
+      });
+
+      document.getElementById('resetBfAvatarBtn').addEventListener('click', () => {
+        bfTarget.classList.remove('has-photo');
+        bfPhotoAvatar.removeAttribute('src');
+        document.getElementById('resetBfAvatarBtn').style.display = 'none';
+      });
+
+      // Sound Toggle
+      const soundBtn = document.getElementById('togglePokeSoundBtn');
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.setAttribute('aria-pressed', String(soundOn));
+        soundBtn.textContent = soundOn ? '🔊 音效' : '🔇 靜音';
+      });
+
+      // Close / Open Overlay Transitions
+      function closePokeOverlay() {
+        overlay.classList.add('is-hidden');
+        window.dispatchEvent(new Event('resize'));
+      }
+
+      function openPokeOverlay() {
+        overlay.classList.remove('is-hidden');
+        resetEncounter(true);
+      }
+
+      skipBtn.addEventListener('click', closePokeOverlay);
+      enterMapBtn.addEventListener('click', closePokeOverlay);
+      openBtn.addEventListener('click', openPokeOverlay);
+      replayBtn.addEventListener('click', () => resetEncounter(true));
+
+      // Launch encounter on load
+      resetEncounter(true);
+    })();
+  </script>
+</body>
+</html>
